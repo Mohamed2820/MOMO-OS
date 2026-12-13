@@ -30,6 +30,7 @@ from intelligence.execution.executor_contract import (
     ExecutionRequest,
     ExecutorPolicy,
     decision_json,
+    enabled_policy,
     plan_execution,
 )
 from intelligence.execution.operations import (
@@ -185,6 +186,24 @@ class ContractTests(unittest.TestCase):
         self.assertEqual(len(decision.plan.idempotency_key), 64)
         self.assertEqual(decision.plan.network, "none")
         self.assertGreater(decision.plan.timeout_seconds, 0)
+
+
+class PolicyGateTests(unittest.TestCase):
+    """Execution opens only behind a passed adversarial matrix."""
+
+    def test_a_host_without_the_matrix_stays_closed(self) -> None:
+        policy = enabled_policy(frozenset({"momo-sys-info"}), adversarial_passed=False)
+        self.assertFalse(policy.enabled)
+        decision = plan_execution(default_registry(), request("sys.info"), policy)
+        self.assertEqual(decision.code, DENIED_EXECUTOR_DISABLED)
+
+    def test_a_passed_matrix_opens_only_the_named_profiles(self) -> None:
+        policy = enabled_policy(frozenset({"momo-sys-info"}), adversarial_passed=True)
+        self.assertTrue(policy.enabled)
+        allowed = plan_execution(default_registry(), request("sys.info"), policy)
+        self.assertTrue(allowed.allowed, allowed.code)
+        other = plan_execution(default_registry(), request("fs.read", {"path": "docs/SRS.md"}), policy)
+        self.assertEqual(other.code, DENIED_PROFILE_UNAVAILABLE)
 
 
 class WorkerPathTests(unittest.TestCase):

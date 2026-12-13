@@ -123,6 +123,22 @@ def _refuse(code: str, detail: str = "") -> ExecutionDecision:
     return ExecutionDecision(status="denied", code=code, detail=detail)
 
 
+def enabled_policy(
+    profiles: frozenset[str],
+    *,
+    adversarial_passed: bool,
+) -> ExecutorPolicy:
+    """Open execution only for a host that proved the isolation matrix.
+
+    The caller passes the result of the adversarial self-test. Anything other
+    than a pass leaves the policy closed, so a host that never ran the matrix
+    cannot execute by accident.
+    """
+    if not adversarial_passed:
+        return ExecutorPolicy()
+    return ExecutorPolicy(enabled=True, allowed_profiles=frozenset(profiles))
+
+
 def plan_execution(
     registry: OperationRegistry,
     request: ExecutionRequest,
