@@ -77,8 +77,7 @@ def mask_etc():
     if any(item.startswith("shared:") for item in shared):
         return "root mount is shared (" + ",".join(shared) + "); refusing to mount over /etc"
     steps = [
-        ["mount", "-t", "tmpfs", "none", "/etc"],
-        ["mount", "-o", "remount,ro", "/etc"],
+        ["mount", "-t", "tmpfs", "-o", "ro,size=64k", "none", "/etc"],
     ]
     for step in steps:
         done = subprocess.run(step, capture_output=True, text=True)
