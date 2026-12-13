@@ -193,14 +193,15 @@ SECCOMP_ERROR = ""
 
 def load_seccomp(denied: tuple[str, ...]) -> bool:
     """Install a deny-list seccomp filter. Returns False when libseccomp is absent."""
+    global SECCOMP_ERROR
     library = ctypes.util.find_library("seccomp")
     if not library:
+        SECCOMP_ERROR = "libseccomp is not installed"
         return False
     # A filter can only be installed without CAP_SYS_ADMIN when no_new_privs is
     # set, and inside the sandbox this process deliberately has no capabilities.
     libc = ctypes.CDLL("libc.so.6", use_errno=True)
     if libc.prctl(38, 1, 0, 0, 0) != 0:  # PR_SET_NO_NEW_PRIVS
-        global SECCOMP_ERROR
         SECCOMP_ERROR = f"prctl(no_new_privs) failed with errno {ctypes.get_errno()}"
         return False
     lib = ctypes.CDLL(library, use_errno=True)
@@ -216,6 +217,7 @@ def load_seccomp(denied: tuple[str, ...]) -> bool:
     scmp_act_errno = 0x00050000 | 1  # EPERM
     context = lib.seccomp_init(scmp_act_allow)
     if not context:
+        SECCOMP_ERROR = "seccomp_init returned no filter (out of memory?)"
         return False
     try:
         for name in denied:
