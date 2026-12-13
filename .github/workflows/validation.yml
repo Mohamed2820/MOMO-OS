@@ -11,7 +11,11 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    # Pinned on purpose: ubuntu-latest moved to 26.04, whose apt sources include
+    # packages.microsoft.com/ubuntu/26.04/prod, which answers 403 and fails the
+    # libseccomp install. The pin keeps the environment predictable; it does not
+    # hide the mirror problem.
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -136,3 +140,25 @@ jobs:
           name: momo-exec-selftest
           path: ${{ runner.temp }}/momo-exec-selftest.json
           if-no-files-found: warn
+
+
+  cgroup-probe:
+    # Temporary diagnostic: what cgroup control does this runner actually give us?
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Report cgroup delegation
+        shell: bash
+        run: |
+          set -uxo pipefail
+          echo "== /proc/self/cgroup"; cat /proc/self/cgroup
+          echo "== controllers"; cat /sys/fs/cgroup/cgroup.controllers
+          echo "== subtree_control"; cat /sys/fs/cgroup/cgroup.subtree_control
+          echo "== writable by runner user"; test -w /sys/fs/cgroup/cgroup.subtree_control && echo yes || echo no
+          echo "== mkdir as runner"; mkdir /sys/fs/cgroup/momo-probe 2>&1 || true
+          ls -ld /sys/fs/cgroup/momo-probe 2>&1 || true
+          echo "== systemd-run --user"; systemd-run --user --scope --property=MemoryMax=64M true 2>&1 | tail -3
+          echo "== systemd-run --system"; sudo systemd-run --scope --property=MemoryMax=64M true 2>&1 | tail -3
+          echo "== mkdir with sudo"; sudo mkdir /sys/fs/cgroup/momo-probe2 2>&1 || true
+          ls -ld /sys/fs/cgroup/momo-probe2 2>&1 || true
+          echo "== sudo cgroup write"; sudo sh -c 'echo "+memory +pids" > /sys/fs/cgroup/cgroup.subtree_control' 2>&1 || true
+          cat /sys/fs/cgroup/cgroup.subtree_control 2>&1 || true
