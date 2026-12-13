@@ -240,7 +240,14 @@ os.execv("/bin/busybox", ["busybox", "sh", "-c", script])
 def run_scenario(name: str) -> dict:
     uid, gid = os.getuid(), os.getgid()
     if SCENARIOS[name] == "chroot":
-        inner = [sys.executable, "-c", CHROOT_DRIVER, SANDBOX_ROOT, CHROOT_SCRIPT]
+        command = [
+            "timeout", "-s", "KILL", str(SCENARIO_SECONDS + 2),
+            "bwrap", "--unshare-all", "--die-with-parent",
+            "--ro-bind", "/", "/", "--tmpfs", "/etc",
+            "--proc", "/proc", "--dev", "/dev",
+            "--", "/bin/busybox", "sh", "-c", CHROOT_SCRIPT,
+        ]
+        return _run_command(name, command)
     else:
         source = PROBE_PREAMBLE.format(
             max_processes=MAX_PROCESSES, memory_mb=MEMORY_MB,
@@ -252,17 +259,14 @@ def run_scenario(name: str) -> dict:
             "    run()\n"
         )
         inner = [sys.executable, "-c", source]
-    if SCENARIOS[name] == "chroot":
-        # Inside its own user namespace the sandbox is root, exactly like a
-        # container: the isolation comes from the private root, not from the uid.
-        flags = ["unshare", "--user", "--map-root-user", "--keep-caps",
-                 "--propagation", "unchanged",
-                 "--mount", "--pid", "--net", "--ipc", "--uts", "--fork", "--kill-child"]
-    else:
-        flags = ["unshare", f"--map-users={uid},{uid},1", f"--map-groups={gid},{gid},1",
-                 "--user", "--propagation", "unchanged",
-                 "--mount", "--pid", "--net", "--ipc", "--uts", "--fork", "--kill-child"]
+    flags = ["unshare", f"--map-users={uid},{uid},1", f"--map-groups={gid},{gid},1",
+             "--user", "--propagation", "unchanged",
+             "--mount", "--pid", "--net", "--ipc", "--uts", "--fork", "--kill-child"]
     command = flags + ["--", "timeout", "-s", "KILL", str(SCENARIO_SECONDS + 2)] + inner
+    return _run_command(name, command)
+
+
+def _run_command(name: str, command: list[str]) -> dict:
     started = time.time()
     try:
         done = subprocess.run(command, capture_output=True, text=True,
