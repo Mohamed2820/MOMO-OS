@@ -2,7 +2,7 @@ name: Repository validation
 
 on:
   push:
-    branches: ["main", "foundation/**", "refactor/**"]
+    branches: ["main", "foundation/**", "refactor/**", "feat/**"]
   pull_request:
   workflow_dispatch:
 
