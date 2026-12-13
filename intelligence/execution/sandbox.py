@@ -32,6 +32,11 @@ DENIED_SYSCALLS = frozenset({
 
 REQUIRED_NAMESPACES = frozenset({"user", "pid", "mount", "ipc", "uts", "net"})
 
+# The worker names the mount namespace ``mnt``, as the kernel does. The
+# profile vocabulary keeps the readable ``mount`` and translates here so the
+# two never drift apart silently.
+WORKER_NAMESPACE_NAMES = {"mount": "mnt"}
+
 
 class SandboxUnavailable(RuntimeError):
     """Raised when the host cannot provide the isolation a profile requires."""
@@ -154,7 +159,8 @@ def worker_command(plan: ExecutionPlan, profile: SandboxProfile, capabilities: C
     command = [
         "/usr/bin/momo-exec",
         "--profile", profile.name,
-        "--namespaces", ",".join(sorted(profile.namespaces)),
+        "--namespaces", ",".join(sorted(WORKER_NAMESPACE_NAMES.get(name, name)
+                                        for name in profile.namespaces)),
         "--deny-syscalls", ",".join(sorted(profile.denied_syscalls)),
         "--timeout-seconds", str(plan.timeout_seconds),
         "--memory-mb", str(plan.max_memory_mb),

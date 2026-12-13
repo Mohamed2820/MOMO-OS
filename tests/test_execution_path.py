@@ -25,6 +25,7 @@ from intelligence.execution.executor_contract import (
     DENIED_APPROVAL_MISMATCH,
     DENIED_APPROVAL_REQUIRED,
     DENIED_EXECUTOR_DISABLED,
+    DENIED_INVALID_ARGUMENTS,
     DENIED_PROFILE_UNAVAILABLE,
     ExecutionRequest,
     ExecutorPolicy,
@@ -130,7 +131,7 @@ class ContractTests(unittest.TestCase):
         decision = plan_execution(default_registry(), request("sys.info"))
         self.assertFalse(decision.allowed)
         self.assertEqual(decision.code, DENIED_EXECUTOR_DISABLED)
-        self.assertIn('"status": "denied"', decision_json(decision))
+        self.assertEqual(json.loads(decision_json(decision))["status"], "denied")
 
     def test_unknown_profile_is_refused(self) -> None:
         policy = ExecutorPolicy(enabled=True, allowed_profiles=frozenset())
@@ -200,8 +201,14 @@ class WorkerPathTests(unittest.TestCase):
         self.assertEqual(payload["operation"], "sys.info")
         self.assertEqual(len(payload["idempotency_key"]), 64)
 
+    def test_the_planner_refuses_an_absolute_path(self) -> None:
+        decision = plan_execution(default_registry(), request("fs.read", {"path": "/etc/passwd"}), open_policy())
+        self.assertFalse(decision.allowed)
+        self.assertEqual(decision.code, DENIED_INVALID_ARGUMENTS)
+
     def test_the_worker_refuses_a_path_outside_the_workspace(self) -> None:
-        argv = self.command_for("fs.read", {"path": "/etc/passwd"})
+        argv = self.command_for("fs.read", {"path": "notes.txt"})
+        argv = ["/etc/passwd" if item == "notes.txt" else item for item in argv]
         payload = self.parse(self.supervisor.run(argv))
         self.assertFalse(payload.get("ok"))
         self.assertTrue(payload.get("refused"), payload)
