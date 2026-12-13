@@ -49,6 +49,9 @@ Namespace availability is kernel/configuration dependent. If a required namespac
 ### Cgroups
 Use cgroup v2 where available. Define per-worker CPU, memory, process-count and I/O limits, plus a supervisor-enforced wall-clock deadline. Failure to attach a worker to its required cgroup is a hard failure.
 
+Section 13 describes the implemented backend order and how the limits are
+measured rather than assumed.
+
 ### Syscall policy
 Replace the daemon's default-allow denylist with a separately designed worker policy:
 - Default action: deny.
@@ -262,3 +265,38 @@ and every skipped test prints its own name and the reason. Every other job runs
 with the variable unset, where a worker that cannot run is a failure, never a
 skip. The `adversarial-sandbox` job also asserts that the self-test artifact
 lists no skipped scenario and exactly six blocked ones.
+
+## 13. Cgroup enforcement (implemented 2026-12-14)
+
+A plan carries `max_memory_mb` and `max_processes`. Until a cgroup holds the
+process those numbers are a request, not a limit, so `intelligence/execution/`
+splits the work in two:
+
+- `cgroups.py` applies the limits, or refuses. `detect()` returns a backend and
+  the reason it was chosen, or no backend and the reason there is none.
+- `launch.py` composes `sandbox.worker_command` with that backend. `prepare()`
+  returns the argv plus the limits, `run()` is the single call that starts the
+  process, and no other path starts a worker.
+
+Backend order is fixed:
+
+1. `direct`: create a child cgroup under a parent this process may write, write
+   `memory.max`, `memory.swap.max` and `pids.max`, and move the child into it in
+   a `preexec_fn`. The child cannot allocate past the limit and the kernel kills
+   it when it tries; forking past `pids.max` fails with EAGAIN.
+2. `systemd`: start the child in a transient scope with `MemoryMax` and
+   `TasksMax` properties.
+3. No backend: the operation is refused with `CgroupUnavailable`. There is no
+   run without limits, and no "cgroup v2 present" shortcut.
+
+`systemd-run` is the CI path, not the product path. The MOMO image is
+Buildroot and may carry no systemd at all, which is why the direct backend is
+tried first and why the refusal is explicit rather than a silent fallback.
+
+The tests measure application, not configuration. On a host with a backend,
+`tests/test_cgroups.py` allocates 256 MiB under a 64 MiB limit and asserts the
+process died without printing that it allocated, and forks past an 8-process
+limit and asserts the refusal. On a host without one, those tests fail unless
+`MOMO_ALLOW_SKIP=1`, which only the `validate` job sets; the
+`adversarial-sandbox` job runs them with the variable unset so the limits are
+proven there.
