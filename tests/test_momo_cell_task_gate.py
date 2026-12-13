@@ -8,11 +8,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from intelligence.autonomy.policy import WorkerError
+
 from intelligence.autonomy.task_gate import (
-    APPROVAL_LABEL,
     TaskJournal,
     approval_from_comments,
-    approval_from_labels,
     open_task,
     plan_comment,
     plan_digest,
@@ -37,10 +36,6 @@ def task(**overrides):
 
 def comment(login, body, when):
     return {"user": {"login": login}, "body": body, "created_at": when.isoformat()}
-
-
-def label(login, when, name=APPROVAL_LABEL):
-    return {"name": name, "applied_by": {"login": login}, "applied_at": when.isoformat()}
 
 
 class PlanTests(unittest.TestCase):
@@ -85,7 +80,6 @@ class ApprovalTests(unittest.TestCase):
         approval = require_approval(
             self.plan,
             comments=[comment(OWNER, "approved " + self.plan["digest"], PLAN_TIME + timedelta(minutes=5))],
-            labels=[],
             owner=OWNER,
             plan_created_at=PLAN_TIME,
         )
@@ -124,31 +118,12 @@ class ApprovalTests(unittest.TestCase):
             )
         )
 
-    def test_the_label_counts_only_when_the_owner_applied_it(self) -> None:
-        good = approval_from_labels(
-            [label(OWNER, PLAN_TIME + timedelta(minutes=5))],
-            plan=self.plan, owner=OWNER, plan_created_at=PLAN_TIME,
-        )
-        self.assertIsNotNone(good)
-        self.assertEqual(good.source, "label")
-        self.assertIsNone(
-            approval_from_labels(
-                [label("someone-else", PLAN_TIME + timedelta(minutes=5))],
-                plan=self.plan, owner=OWNER, plan_created_at=PLAN_TIME,
-            )
-        )
-        self.assertIsNone(
-            approval_from_labels(
-                [{"name": APPROVAL_LABEL}],
-                plan=self.plan, owner=OWNER, plan_created_at=PLAN_TIME,
-            )
-        )
-        self.assertIsNone(
-            approval_from_labels(
-                [label(OWNER, PLAN_TIME - timedelta(minutes=5))],
-                plan=self.plan, owner=OWNER, plan_created_at=PLAN_TIME,
-            )
-        )
+    def test_a_label_is_not_an_approval_path(self) -> None:
+        from intelligence.autonomy import task_gate
+
+        self.assertFalse(hasattr(task_gate, "approval_from_labels"))
+        with self.assertRaises(WorkerError):
+            require_approval(self.plan, comments=[], owner=OWNER, plan_created_at=PLAN_TIME)
 
     def test_an_approval_does_not_cover_a_plan_that_changed_after_it(self) -> None:
         approved = [comment(OWNER, "approved " + self.plan["digest"], PLAN_TIME + timedelta(minutes=5))]
@@ -157,11 +132,11 @@ class ApprovalTests(unittest.TestCase):
             "intelligence/execution/sandbox.py",
         ]))
         with self.assertRaises(WorkerError):
-            require_approval(wider, comments=approved, labels=[], owner=OWNER, plan_created_at=PLAN_TIME)
+            require_approval(wider, comments=approved, owner=OWNER, plan_created_at=PLAN_TIME)
 
     def test_no_approval_at_all_is_a_refusal(self) -> None:
         with self.assertRaises(WorkerError):
-            require_approval(self.plan, comments=[], labels=[], owner=OWNER, plan_created_at=PLAN_TIME)
+            require_approval(self.plan, comments=[], owner=OWNER, plan_created_at=PLAN_TIME)
 
 
 class JournalTests(unittest.TestCase):
@@ -192,7 +167,6 @@ class OpenTaskTests(unittest.TestCase):
             plan, approval, _journal = open_task(
                 task(),
                 comments=[comment(OWNER, "approved " + plan["digest"], PLAN_TIME + timedelta(minutes=5))],
-                labels=[],
                 owner=OWNER,
                 plan_created_at=PLAN_TIME,
                 journal_path=path,
@@ -209,7 +183,7 @@ class OpenTaskTests(unittest.TestCase):
             path = Path(folder) / "journal.jsonl"
             with self.assertRaises(WorkerError):
                 open_task(
-                    task(), comments=[], labels=[], owner=OWNER,
+                    task(), comments=[], owner=OWNER,
                     plan_created_at=PLAN_TIME, journal_path=path,
                 )
             self.assertFalse(path.exists())
