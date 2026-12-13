@@ -148,6 +148,11 @@ def worker_command(plan: ExecutionPlan, profile: SandboxProfile, capabilities: C
 
     The command is a fixed helper with typed arguments: no shell, no string
     interpolation of caller data, and every budget taken from the plan.
+
+    The supervisor owns two duties the argv cannot express: it creates the
+    namespaces the profile names, and it starts the worker as a child of that
+    namespace rather than as PID 1, because the worker verifies its namespaces
+    by comparing /proc/self/ns with /proc/1/ns and refuses when they match.
     """
     require_profile(profile, capabilities)
     if plan.sandbox_profile != profile.name:

@@ -16,7 +16,7 @@ test_the_worker_refuses_a_path_outside_the_workspace (test_execution_path.Worker
 FAIL: test_a_planned_operation_runs_and_returns_a_result (test_execution_path.WorkerPathTests.test_a_planned_operation_runs_and_returns_a_result)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 200, in test_a_planned_operation_runs_and_returns_a_result
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 204, in test_a_planned_operation_runs_and_returns_a_result
     self.assertTrue(payload.get("ok"), payload)
     ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: False is not true : {'ok': False, 'refused': True, 'error': 'not running inside a private ipc namespace'}
@@ -25,12 +25,12 @@ AssertionError: False is not true : {'ok': False, 'refused': True, 'error': 'not
 FAIL: test_the_worker_refuses_a_path_outside_the_workspace (test_execution_path.WorkerPathTests.test_the_worker_refuses_a_path_outside_the_workspace)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 215, in test_the_worker_refuses_a_path_outside_the_workspace
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 219, in test_the_worker_refuses_a_path_outside_the_workspace
     self.assertIn("escapes the workspace", payload.get("error", ""))
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: 'escapes the workspace' not found in 'not running inside a private ipc namespace'
 
 ----------------------------------------------------------------------
-Ran 13 tests in 7.336s
+Ran 13 tests in 7.444s
 
 FAILED (failures=2)

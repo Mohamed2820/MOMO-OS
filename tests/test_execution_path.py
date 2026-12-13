@@ -99,8 +99,12 @@ class Supervisor:
                 "--proc", "/proc", "--dev", "/dev", "--",
             ] + argv
         else:
+            # The worker must not be PID 1 in its pid namespace, so the
+            # supervisor keeps the shell as PID 1 and runs the worker as its
+            # child, exactly as a service manager would.
             command = self._namespaces() + [
                 "timeout", "-s", "KILL", str(self.seconds + 2),
+                "/bin/sh", "-c", '"$@" & child=$!; wait $child', "sh",
             ] + argv
         return subprocess.run(command, capture_output=True, text=True, timeout=self.seconds + 25)  # noqa: B603
 
