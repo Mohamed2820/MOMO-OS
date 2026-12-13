@@ -12,6 +12,7 @@ import urllib.request
 from pathlib import Path, PurePosixPath
 
 from intelligence.autonomy.policy import WorkerError, _allowed
+from intelligence.autonomy.providers import load_model_settings
 from intelligence.autonomy.task_assignment import parse_task_issue
 
 
@@ -21,11 +22,9 @@ def _run_git(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]
     )
 
 
-API_URL = os.environ.get(
-    "GEMINI_API_URL",
-    "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-)
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.6-flash").strip()
+_SETTINGS = load_model_settings()
+API_URL = _SETTINGS.api_url
+MODEL = _SETTINGS.model
 FALLBACK_MODELS: tuple[str, ...] = ()
 MAX_CONTEXT_BYTES = 110_000
 MAX_PATCH_BYTES = 48_000
