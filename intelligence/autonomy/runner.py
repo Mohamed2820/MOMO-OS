@@ -9,11 +9,14 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
+from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
+from typing import Any
 
 from intelligence.autonomy.policy import WorkerError, _allowed
 from intelligence.autonomy.providers import load_model_settings
 from intelligence.autonomy.task_assignment import parse_task_issue
+from intelligence.autonomy.task_gate import PLAN_MARKER, open_task, plan_for_task
 
 
 def _run_git(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -284,14 +287,73 @@ def _fetch_assigned_issue(number: str, repository: str, token: str) -> dict:
         raise WorkerError(f"Assigned GitHub Issue could not be retrieved: {type(exc).__name__}") from exc
 
 
+def _fetch_issue_comments(number: str, repository: str, token: str) -> list[dict]:
+    """Every comment on the assigned Issue, which is where the approval lives."""
+    api = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
+    request = urllib.request.Request(
+        f"{api}/repos/{repository}/issues/{number}/comments?per_page=100",
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                 "X-GitHub-Api-Version": "2022-11-28"}, method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            document = json.loads(response.read(400_000).decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise WorkerError(
+            f"Assigned GitHub Issue comments could not be retrieved: {type(exc).__name__}"
+        ) from exc
+    if not isinstance(document, list):
+        raise WorkerError("Assigned GitHub Issue comments are malformed.")
+    return document
+
+
+def _comment_time(comment: dict) -> datetime:
+    value = comment.get("created_at")
+    if not isinstance(value, str) or not value:
+        raise WorkerError("The plan comment has no timestamp.")
+    try:
+        moment = datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise WorkerError("The plan comment timestamp is malformed.") from exc
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+def _open_gated_task(
+    root: Path, task: dict, repository: str, token: str
+) -> tuple[dict, Any, Any]:
+    """No plan comment and no human approval means this task does not start."""
+    plan = plan_for_task(task)
+    comments = _fetch_issue_comments(str(task["task_id"]), repository, token)
+    posted = [
+        comment for comment in comments
+        if isinstance(comment.get("body"), str)
+        and PLAN_MARKER in comment["body"]
+        and plan["digest"] in comment["body"]
+    ]
+    if not posted:
+        raise WorkerError(
+            "No plan comment carries the digest " + plan["digest"]
+            + "; post the plan and collect the owner's approval before this task starts."
+        )
+    return open_task(
+        task,
+        comments=comments,
+        owner=repository.split("/")[0],
+        plan_created_at=_comment_time(posted[0]),
+        journal_path=root / ".momo-cell" / "memory" / "journal.jsonl",
+    )
+
+
 def run(root: Path) -> int:
     api_key = os.environ.get("GEMINI_API_KEY", "")
     if not api_key or not MODEL:
         raise WorkerError("Configure GEMINI_API_KEY secret and GEMINI_MODEL variable.")
+    repository = os.environ.get("GITHUB_REPOSITORY", "")
+    token = os.environ.get("GITHUB_TOKEN", "")
     task = parse_task_issue(_fetch_assigned_issue(
         os.environ.get("MOMO_TASK_ISSUE_NUMBER", ""),
-        os.environ.get("GITHUB_REPOSITORY", ""),
-        os.environ.get("GITHUB_TOKEN", ""),
+        repository,
+        token,
     ))
     allowed_files = set(task["files_in_scope"])
     for relative in allowed_files:
@@ -299,6 +361,8 @@ def run(root: Path) -> int:
             raise WorkerError("Assigned task scope must name existing regular files: " + relative)
     if _run_git("status", "--porcelain").stdout.strip():
         raise WorkerError("Repository must be clean before the assigned task starts.")
+    plan, approval, journal = _open_gated_task(root, task, repository, token)
+    journal.record("scope verified", files=plan["files_in_scope"], approved_by=approval.author)
     related_context = {
         "tests/test_momo_task_assignment.py": {"intelligence/autonomy/task_assignment.py"},
         "tests/test_momo_autonomy.py": {"intelligence/autonomy/runner.py", "intelligence/autonomy/policy.py"},
@@ -312,7 +376,11 @@ def run(root: Path) -> int:
     if not context or not brief:
         raise WorkerError("Required repository context is unavailable.")
 
-    from intelligence.autonomy.agent_runtime import append_memory, review_patch, run_fixed_tests
+    from intelligence.autonomy.agent_runtime import (
+        append_memory,
+        review_patch,
+        run_fixed_tests,
+    )
     from intelligence.autonomy.evaluation import load_cases, score_run
 
     def apply_candidate(candidate: dict) -> tuple[str, list[str]]:
