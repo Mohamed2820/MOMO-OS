@@ -58,8 +58,24 @@ resource.setrlimit(resource.RLIMIT_CPU, (SECS, SECS))
 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
 
+def root_propagation():
+    """Return the optional propagation fields of the root mount."""
+    try:
+        with open("/proc/self/mountinfo") as handle:
+            for line in handle:
+                fields = line.split()
+                if len(fields) > 6 and fields[4] == "/" and "-" in fields:
+                    tail = fields[6:fields.index("-")]
+                    return [item for item in tail if item.startswith("shared:") or item.startswith("master:")]
+    except OSError:
+        return ["unreadable"]
+    return []
+
 def mask_etc():
     """Mount an empty read-only tmpfs over /etc inside this mount namespace."""
+    shared = root_propagation()
+    if any(item.startswith("shared:") for item in shared):
+        return "root mount is shared (" + ",".join(shared) + "); refusing to mount over /etc"
     steps = [
         ["mount", "-t", "tmpfs", "none", "/etc"],
         ["mount", "-o", "remount,ro", "/etc"],
@@ -229,7 +245,8 @@ def run_scenario(name: str) -> dict:
     command = [
         "timeout", "-s", "KILL", str(SCENARIO_SECONDS + 2),
         "unshare", f"--map-users={uid},{uid},1", f"--map-groups={gid},{gid},1",
-        "--user", "--mount", "--pid", "--net", "--ipc", "--uts", "--fork",
+        "--user", "--propagation", "unchanged",
+        "--mount", "--pid", "--net", "--ipc", "--uts", "--fork",
         "--", sys.executable, "-c", source,
     ]
     started = time.time()
