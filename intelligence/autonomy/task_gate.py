@@ -18,7 +18,6 @@ from typing import Any
 from intelligence.autonomy.policy import WorkerError, _allowed
 
 PLAN_MARKER = "MOMO CELL PLAN"
-APPROVAL_LABEL = "momo-cell:approved"
 APPROVAL_WORDS = ("approved", "approve", "موافق")
 MAX_SCOPE_FILES = 8
 MAX_PATCH_BYTES = 48_000
@@ -94,7 +93,7 @@ def plan_comment(plan: dict[str, Any]) -> str:
         "",
         (
             f"Approve by commenting `{APPROVAL_WORDS[0]} {plan['digest']}` "
-            f"or by adding the `{APPROVAL_LABEL}` label after reading this plan."
+            "after reading this plan. A label alone is not an approval."
         ),
     ]
     return "\n".join(lines)
@@ -157,43 +156,21 @@ def approval_from_comments(
     return max(found, key=lambda item: item.approved_at)
 
 
-def approval_from_labels(
-    labels: Iterable[dict[str, Any]],
-    *,
-    plan: dict[str, Any],
-    owner: str,
-    plan_created_at: datetime,
-) -> Approval | None:
-    """A label only counts when the owner applied it after the plan existed."""
-    for label in labels:
-        if not isinstance(label, dict) or label.get("name") != APPROVAL_LABEL:
-            continue
-        applied_by = (label.get("applied_by") or {}).get("login")
-        if not _owner_matches(applied_by, owner):
-            return None
-        applied_at = label.get("applied_at")
-        if not applied_at:
-            return None
-        moment = _as_time(applied_at)
-        if moment <= plan_created_at:
-            return None
-        return Approval(plan["digest"], applied_by, moment, "label")
-    return None
-
-
 def require_approval(
     plan: dict[str, Any],
     *,
     comments: Iterable[dict[str, Any]],
-    labels: Iterable[dict[str, Any]],
     owner: str,
     plan_created_at: datetime,
 ) -> Approval:
-    """Fail closed: no approval path, no run."""
+    """Fail closed: no approval comment from the owner, no run.
+
+    A label is deliberately not an approval path here. GitHub's issue payload
+    does not say who applied a label or when, so a label cannot prove that the
+    owner read this plan; until the timeline is read, the path stays absent.
+    """
     approval = approval_from_comments(
         comments, plan=plan, owner=owner, plan_created_at=plan_created_at
-    ) or approval_from_labels(
-        labels, plan=plan, owner=owner, plan_created_at=plan_created_at
     )
     if approval is None:
         raise WorkerError(
@@ -249,7 +226,6 @@ def open_task(
     task: dict[str, Any],
     *,
     comments: Iterable[dict[str, Any]],
-    labels: Iterable[dict[str, Any]],
     owner: str,
     plan_created_at: datetime,
     journal_path: Path | str,
@@ -259,7 +235,6 @@ def open_task(
     approval = require_approval(
         plan,
         comments=comments,
-        labels=labels,
         owner=owner,
         plan_created_at=plan_created_at,
     )
