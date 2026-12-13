@@ -8,7 +8,6 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from intelligence.autonomy.policy import WorkerError
-
 from intelligence.autonomy.task_gate import (
     TaskJournal,
     approval_from_comments,
