@@ -179,10 +179,19 @@ probe. Enforcement is split into two layers, and only the first is implemented:
 | Operation that wants network | Yes, refused | `sandbox.worker_command` |
 | Read `/etc/passwd`, write outside the workspace, fork bomb, open a socket, raise privileges, escape the timeout | **No - kernel layer not implemented** | needs the worker and its seccomp/cgroup/namespace enforcement |
 
-The five kernel-level rows are the reason `tool_execution` stays `disabled`.
-`worker_command` produces the argv a supervisor would run, and refuses when the
-host cannot provide the profile, but no worker consumes it yet: the helper
-`/usr/bin/momo-exec` does not exist, and nothing in the image launches it.
+The worker now exists: `board/momo/rootfs-overlay/usr/bin/momo-exec` consumes the
+argv `worker_command` builds. It refuses to start as root, without libseccomp, or
+outside any namespace the profile names; it applies RLIMIT_AS/NPROC/NOFILE/CPU/CORE
+from the plan, installs a deny-list seccomp filter, enforces the deadline with
+SIGALRM, and resolves every path inside the workspace without following symlinks
+out of it. The operation surface is exactly `fs.read`, `fs.list` and `sys.info`.
+
+That still does not close the kernel rows above: no supervisor launches the
+worker yet, `tool_execution` remains `disabled`, and the six kernel scenarios
+must be demonstrated on the image with a live probe before the flag can move.
+`tests/test_momo_exec.py` covers argument parsing, the refusal paths, path
+containment and the bounded read/list behaviour in-process - it is not kernel
+evidence.
 
 `tests/test_sandbox.py` proves the fail-closed logic and that the deny list
 covers mount, ptrace, bpf, socket, fork, clone, execve, setuid, capset,
