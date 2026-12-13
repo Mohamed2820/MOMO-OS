@@ -1,7 +1,11 @@
 import unittest
 
 from intelligence.providers.router import (
-    DataClass, ModelRequest, ModelRouter, ProviderProfile, ProviderUnavailable,
+    DataClass,
+    ModelRequest,
+    ModelRouter,
+    ProviderProfile,
+    ProviderUnavailable,
 )
 
 

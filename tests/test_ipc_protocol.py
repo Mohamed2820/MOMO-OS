@@ -3,8 +3,8 @@ import struct
 import unittest
 
 from intelligence.security.ipc_protocol import (
-    IPCProtocolError,
     MAX_FRAME_BYTES,
+    IPCProtocolError,
     decode_frame,
     encode_request,
     recv_request,

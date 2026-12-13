@@ -18,8 +18,6 @@ import secrets
 import sqlite3
 from datetime import datetime, timezone
 
-from intelligence.runtime.momo_runtime import Risk
-
 TASK_ACTION = "task.execute"
 MAX_TTL_SECONDS = 15 * 60
 _HEX = frozenset("0123456789abcdef")

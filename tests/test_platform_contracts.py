@@ -2,8 +2,12 @@ import unittest
 
 from intelligence.runtime.momo_runtime import Risk
 from platform_adapters.contracts import (
-    Capability, CapabilityState, OperationSpec, PlatformIdentity,
-    PlatformTrack, missing_capabilities,
+    Capability,
+    CapabilityState,
+    OperationSpec,
+    PlatformIdentity,
+    PlatformTrack,
+    missing_capabilities,
 )
 
 

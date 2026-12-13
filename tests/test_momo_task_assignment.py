@@ -1,16 +1,14 @@
 """Adversarial tests for human-controlled MOMO CELL task assignment."""
-import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest.mock import patch
-import urllib.error
 
 import intelligence.autonomy.runner as runner
-
 from intelligence.autonomy.runner import WorkerError, _validate_patch
 from intelligence.autonomy.task_assignment import parse_task_issue, validate_task_response
 

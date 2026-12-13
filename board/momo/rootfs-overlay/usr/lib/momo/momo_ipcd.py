@@ -13,19 +13,22 @@ import resource
 import socket
 import stat
 import struct
+import sys
 import threading
 from collections import deque
 from pathlib import Path
 from typing import Any
 
-import sys
 sys.path.insert(0, "/usr/lib/momo")
 
 from intelligence.security.ipc_protocol import (
-    IPCProtocolError, MAX_FRAME_BYTES, decode_frame, recv_request,
+    MAX_FRAME_BYTES,
+    IPCProtocolError,
+    recv_request,
 )
 from intelligence.security.linux_peercred import (
-    PeerCredentialError, require_peer_identity,
+    PeerCredentialError,
+    require_peer_identity,
 )
 
 SOCKET_PATH = Path("/run/momo/ipc.sock")
@@ -200,7 +203,7 @@ def serve(path: Path = SOCKET_PATH) -> None:
         while True:
             try:
                 connection, _ = server.accept()
-            except socket.timeout:
+            except TimeoutError:
                 continue
             with connection:
                 connection.settimeout(2.0)

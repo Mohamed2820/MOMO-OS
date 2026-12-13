@@ -1,10 +1,10 @@
 """Adversarial safety tests for the MOMO autonomous patch worker."""
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 
-from intelligence.autonomy.runner import _allowed, _validate_patch, WorkerError
+from intelligence.autonomy.runner import WorkerError, _allowed, _validate_patch
 
 
 def text_patch(path="intelligence/runtime/example.py"):

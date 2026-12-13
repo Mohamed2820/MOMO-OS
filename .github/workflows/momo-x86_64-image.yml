@@ -53,6 +53,8 @@ jobs:
           tar -xf "${archive}"
           echo "BUILDROOT_DIR=${GITHUB_WORKSPACE}/buildroot-${version}" >> "$GITHUB_ENV"
 
+      - name: Generate the MOMO runtime mirror
+        run: python3 tools/sync_overlay.py --write
       - name: Configure Buildroot with MOMO overlay
         shell: bash
         run: |

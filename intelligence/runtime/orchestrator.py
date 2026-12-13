@@ -5,12 +5,10 @@ bounded plan before an execution adapter is allowed to dispatch any step.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from enum import Enum
-from typing import Iterable, Mapping
 
 from intelligence.runtime.momo_runtime import Risk
-
 
 _RISK_LEVEL = {Risk.R0: 0, Risk.R1: 1, Risk.R2: 2, Risk.R3: 3, Risk.R4: 4}
 

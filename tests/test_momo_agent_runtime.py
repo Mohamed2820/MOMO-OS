@@ -1,15 +1,23 @@
 """Deterministic tests for MOMO CELL's typed tool runtime."""
 import json
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from intelligence.autonomy.agent_runtime import (
-    MEMORY_PATH, TOOLS, _execute_tool, _list_files, _read_file, _search_repo,
+    MEMORY_PATH,
+    TOOLS,
+    _execute_tool,
+    _list_files,
+    _read_file,
+    _search_repo,
     _serialize_tool_result,
-    append_memory, load_memory, review_patch, run_agent_cycle,
+    append_memory,
+    load_memory,
+    review_patch,
+    run_agent_cycle,
 )
 from intelligence.autonomy.policy import WorkerError
 from intelligence.autonomy.runner import _validate_patch
