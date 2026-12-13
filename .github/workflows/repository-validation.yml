@@ -2,7 +2,7 @@ name: Repository validation
 
 on:
   push:
-    branches: ["main", "foundation/**"]
+    branches: ["main", "foundation/**", "refactor/**"]
   pull_request:
   workflow_dispatch:
 
@@ -37,6 +37,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libseccomp-dev
       - name: Install schema validation dependency
         run: python3 -m pip install -r requirements-dev.txt
+      - name: Check the Buildroot runtime mirror is in sync
+        run: python3 tools/sync_overlay.py --check
+      - name: Lint with ruff
+        run: |
+          python3 -m pip install ruff
+          python3 -m ruff check .
       - name: Validate device profiles against JSON Schema
         run: python3 tools/validate_device_profiles.py
       - name: Check MOMO shell utilities
