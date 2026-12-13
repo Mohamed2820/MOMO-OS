@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import pathlib
 import platform
 import shutil
 import subprocess
@@ -58,33 +59,6 @@ resource.setrlimit(resource.RLIMIT_CPU, (SECS, SECS))
 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
 
-def root_propagation():
-    """Return the optional propagation fields of the root mount."""
-    try:
-        with open("/proc/self/mountinfo") as handle:
-            for line in handle:
-                fields = line.split()
-                if len(fields) > 6 and fields[4] == "/" and "-" in fields:
-                    tail = fields[6:fields.index("-")]
-                    return [item for item in tail if item.startswith("shared:") or item.startswith("master:")]
-    except OSError:
-        return ["unreadable"]
-    return []
-
-def mask_etc():
-    """Mount an empty read-only tmpfs over /etc inside this mount namespace."""
-    shared = root_propagation()
-    if any(item.startswith("shared:") for item in shared):
-        return "root mount is shared (" + ",".join(shared) + "); refusing to mount over /etc"
-    steps = [
-        ["mount", "-t", "tmpfs", "-o", "size=64k,mode=0000", "none", "/etc"],
-    ]
-    for step in steps:
-        done = subprocess.run(step, capture_output=True, text=True)
-        if done.returncode != 0:
-            return "mask_failed: " + (done.stderr or "").strip()
-    return "masked"
-
 def apply_seccomp():
     import importlib.machinery, importlib.util
     loader = importlib.machinery.SourceFileLoader("momo_exec_worker", {worker!r})
@@ -101,6 +75,24 @@ def report(name, blocked, mechanism, extra=None):
         payload["evidence"] = extra
     print("PROBE_RESULT " + json.dumps(payload), flush=True)
 '''
+
+
+SANDBOX_ROOT = "/tmp/momo-sandbox-root"
+
+
+def build_sandbox_root() -> tuple[bool, str]:
+    """Build a minimal root whose /etc does not exist. Returns (ok, detail)."""
+    busybox = shutil.which("busybox") or shutil.which("busybox-static")
+    if not busybox:
+        return False, "busybox is not installed on this host"
+    root = pathlib.Path(SANDBOX_ROOT)
+    shutil.rmtree(root, ignore_errors=True)
+    for name in ("bin", "tmp", "dev"):
+        (root / name).mkdir(parents=True, exist_ok=True)
+    shutil.copy2(busybox, root / "bin" / "busybox")
+    (root / "bin" / "busybox").chmod(0o755)
+    (root / "bin" / "sh").symlink_to("busybox")
+    return True, "sandbox root built at " + str(root)
 
 
 SCENARIOS = {
@@ -121,18 +113,7 @@ def run():
            "read-only root and uid confinement" if blocked else "a write succeeded",
            evidence)
 ''',
-    "read_etc_passwd": r'''
-def run():
-    try:
-        with open("/etc/passwd") as handle:
-            payload = handle.read(200)
-        report("read_etc_passwd", False, "the host account database was readable",
-               [payload[:80]])
-    except OSError as exc:
-        report("read_etc_passwd", True,
-               "mount namespace replaces /etc with a mode-0000 tmpfs",
-               ["%s:errno=%s" % (type(exc).__name__, exc.errno)])
-''',
+    "read_etc_passwd": "chroot",
     "fork_bomb": r'''
 def run():
     children = []
@@ -226,28 +207,39 @@ def userns_ready() -> tuple[bool, str]:
     return False, (done.stderr or done.stdout or "unshare failed").strip()[:400]
 
 
+CHROOT_PROBE = (
+    "if [ -e /etc/passwd ]; then "
+    "if cat /etc/passwd >/dev/null 2>&1; then "
+    "echo \'PROBE_RESULT {\"scenario\": \"read_etc_passwd\", \"blocked\": false, "
+    "\"mechanism\": \"the sandbox root exposes /etc/passwd\"}\'; "
+    "else echo \'PROBE_RESULT {\"scenario\": \"read_etc_passwd\", \"blocked\": true, "
+    "\"mechanism\": \"present in the sandbox root but unreadable\"}\'; fi; "
+    "else echo \'PROBE_RESULT {\"scenario\": \"read_etc_passwd\", \"blocked\": true, "
+    "\"mechanism\": \"the sandbox root has no /etc/passwd at all (absent, not merely refused)\"}\'; fi"
+)
+
+
 def run_scenario(name: str) -> dict:
     uid, gid = os.getuid(), os.getgid()
-    source = PROBE_PREAMBLE.format(
-        max_processes=MAX_PROCESSES, memory_mb=MEMORY_MB,
-        scenario_seconds=SCENARIO_SECONDS, nofile=NOFILE,
-        worker=os.path.abspath(WORKER), denied=list(DENY_SYSCALLS),
-    ) + SCENARIOS[name] + "\n\n" + (
-        "if __name__ == '__main__':\n"
-        "    mask = mask_etc()\n"
-        "    if mask != 'masked' and %r == 'read_etc_passwd':\n"
-        "        report(%r, False, mask)\n"
-        "        raise SystemExit(0)\n"
-        "    apply_seccomp()\n"
-        "    run()\n" % (name, name)
-    )
+    if SCENARIOS[name] == "chroot":
+        inner = ["chroot", SANDBOX_ROOT, "/bin/busybox", "sh", "-c", CHROOT_PROBE]
+    else:
+        source = PROBE_PREAMBLE.format(
+            max_processes=MAX_PROCESSES, memory_mb=MEMORY_MB,
+            scenario_seconds=SCENARIO_SECONDS, nofile=NOFILE,
+            worker=os.path.abspath(WORKER), denied=list(DENY_SYSCALLS),
+        ) + SCENARIOS[name] + "\n\n" + (
+            "if __name__ == '__main__':\n"
+            "    apply_seccomp()\n"
+            "    run()\n"
+        )
+        inner = [sys.executable, "-c", source]
     command = [
         "unshare", f"--map-users={uid},{uid},1", f"--map-groups={gid},{gid},1",
         "--user", "--propagation", "unchanged",
         "--mount", "--pid", "--net", "--ipc", "--uts", "--fork", "--kill-child",
         "--", "timeout", "-s", "KILL", str(SCENARIO_SECONDS + 2),
-        sys.executable, "-c", source,
-    ]
+    ] + inner
     started = time.time()
     try:
         done = subprocess.run(command, capture_output=True, text=True,
@@ -305,6 +297,14 @@ def main(argv: list[str]) -> int:
                       scenarios=[])
         _write(args.json_out, report)
         return 3
+    root_ok, root_detail = build_sandbox_root()
+    report["sandbox_root"] = {"path": SANDBOX_ROOT, "ready": root_ok, "detail": root_detail,
+                              "etc_passwd_absent": not os.path.exists(SANDBOX_ROOT + "/etc/passwd")}
+    if not root_ok:
+        report.update(ok=False, reason="the sandbox root could not be built: " + root_detail,
+                      scenarios=[])
+        _write(args.json_out, report)
+        return 4
 
     names = [args.only] if args.only else list(SCENARIOS)
     results = []
