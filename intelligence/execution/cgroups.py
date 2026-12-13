@@ -137,13 +137,15 @@ def probe_direct(root: Path = Path("/")) -> CgroupBackend | None:
                 (probe / name).is_file() and os.access(probe / name, os.W_OK)
                 for name in LIMIT_FILES
             )
+            swap = (probe / "memory.swap.max").is_file()
         finally:
             try:
                 probe.rmdir()
             except OSError:
                 pass
         if writable:
-            return CgroupBackend("direct", f"a child cgroup under {parent} takes both limits", parent)
+            note = "with a swap limit" if swap else "with no swap limit file"
+            return CgroupBackend("direct", f"a child cgroup under {parent} takes both limits, {note}", parent)
     return None
 
 
@@ -156,7 +158,8 @@ def probe_systemd() -> CgroupBackend | None:
     try:
         result = subprocess.run(  # noqa: S603 - fixed binary, fixed arguments
             [binary, "--user", "--scope", "--quiet", "--collect",
-             f"--property=MemoryMax={wanted}", "/bin/sh", "-c", _PROBE_SCRIPT],
+             f"--property=MemoryMax={wanted}", "--property=MemorySwapMax=0",
+             "/bin/sh", "-c", _PROBE_SCRIPT],
             capture_output=True, text=True, timeout=30,
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -210,6 +213,7 @@ class CgroupRunner:
         command = [
             binary, "--user", "--scope", "--quiet", "--collect",
             f"--property=MemoryMax={self.limits.memory_max_bytes}",
+            "--property=MemorySwapMax=0",
             f"--property=TasksMax={self.limits.pids_max}",
             "--",
             *argv,
@@ -230,7 +234,9 @@ class CgroupRunner:
             raise CgroupUnavailable(f"cannot create the worker cgroup: {error}") from error
         try:
             self._write_checked(group / "memory.max", str(self.limits.memory_max_bytes))
-            self._write(group / "memory.swap.max", "0", optional=True)
+            swap = group / "memory.swap.max"
+            if swap.is_file():
+                self._write_checked(swap, "0")
             self._write_checked(group / "pids.max", str(self.limits.pids_max))
             procs = group / "cgroup.procs"
 
