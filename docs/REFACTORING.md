@@ -50,6 +50,25 @@ keeps `_request_json`, `_github_get`, `_recent_ci_runs`, `_ci_run_jobs` and
 `load_memory`; only unpatched seams moved. If a split would have required editing a
 test, the split was wrong, not the test.
 
+## Security review
+
+The refactor was reviewed against the security properties the project already
+claims. Nothing in it changes runtime authority.
+
+- **New attack surface:** none. No `eval`, `exec`, `shell=True`, `os.system`,
+  `pickle` or dynamic import was added. Every `subprocess` call in the diff is
+  moved code with a fixed argument list. The only new file-writing code is
+  `tools/sync_overlay.py` (a developer tool that copies `intelligence/*.py` into
+  the overlay directory) and the test helper that runs it.
+- **Secrets:** no credential is stored in the repository. `providers.py` names
+  environment variables only; keys stay in GitHub Secrets.
+  `tools/scan_secrets.py` checks every tracked file for credential shapes and CI
+  runs it on every push and pull request.
+- **Authority boundaries:** `execution_gate.py`, `persistent_permission_broker.py`,
+  `approval_store.py`, `task_coordinator.py`, `ipc_protocol.py` and
+  `linux_peercred.py` differ from `main` only by import order and blank lines.
+  No approval, risk, expiry, digest or IPC identity check changed.
+
 ## Next
 
 - Central provider/model configuration with one ordered default and fallback chain;
