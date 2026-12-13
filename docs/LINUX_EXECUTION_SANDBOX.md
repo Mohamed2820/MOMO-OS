@@ -293,10 +293,31 @@ Backend order is fixed:
 Buildroot and may carry no systemd at all, which is why the direct backend is
 tried first and why the refusal is explicit rather than a silent fallback.
 
+A backend is accepted only after it proves it applies the limit, never after it
+merely accepts the request:
+
+- the direct backend creates a probe cgroup under each candidate parent and
+  requires `memory.max` and `pids.max` to exist there and be writable, then
+  reads every limit back after writing it, so a limit that did not stick refuses
+  the run;
+- the systemd backend starts a scope with `MemoryMax` and reads `memory.max`
+  from inside it, requiring the value it asked for.
+
+That second check exists because of a real failure: GitHub's `ubuntu-24.04`
+runner accepts `systemd-run --user --scope --property=MemoryMax=64M` with exit
+status 0 and then lets the process allocate 256 MiB. Accepting the request was
+worth nothing; only reading the applied value caught it.
+
+`candidate_parents()` looks for a parent in this order: `MOMO_CGROUP_ROOT`, then
+`/sys/fs/cgroup/momo` (a subtree delegated to MOMO at boot), then the process's
+own cgroup, then the cgroup root. The adversarial CI job provisions
+`/sys/fs/cgroup/momo-ci` with `sudo` and points `MOMO_CGROUP_ROOT` at it, so the
+job exercises the direct backend, which is the product path.
+
 The tests measure application, not configuration. On a host with a backend,
 `tests/test_cgroups.py` allocates 256 MiB under a 64 MiB limit and asserts the
 process died without printing that it allocated, and forks past an 8-process
 limit and asserts the refusal. On a host without one, those tests fail unless
 `MOMO_ALLOW_SKIP=1`, which only the `validate` job sets; the
-`adversarial-sandbox` job runs them with the variable unset so the limits are
-proven there.
+`adversarial-sandbox` job runs them with the variable unset and with the
+delegated cgroup in place, so the limits are proven on the direct backend there.
