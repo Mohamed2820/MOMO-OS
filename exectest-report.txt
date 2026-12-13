@@ -20,7 +20,7 @@ Traceback (most recent call last):
   File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 216, in test_a_planned_operation_runs_and_returns_a_result
     self.assertTrue(payload.get("ok"), payload)
     ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: False is not true : {'ok': False, 'refused': True, 'error': 'seccomp filter could not be installed'}
+AssertionError: False is not true : {'ok': False, 'refused': True, 'error': 'seccomp filter could not be installed: '}
 
 ======================================================================
 FAIL: test_the_worker_refuses_a_path_outside_the_workspace (test_execution_path.WorkerPathTests.test_the_worker_refuses_a_path_outside_the_workspace)
@@ -29,10 +29,10 @@ Traceback (most recent call last):
   File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 240, in test_the_worker_refuses_a_path_outside_the_workspace
     self.assertIn("escapes the workspace", payload.get("error", ""))
     ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: 'escapes the workspace' not found in 'seccomp filter could not be installed'
+AssertionError: 'escapes the workspace' not found in 'seccomp filter could not be installed: '
 
 ----------------------------------------------------------------------
-Ran 14 tests in 7.424s
+Ran 14 tests in 7.504s
 
 FAILED (failures=2)
 ...............

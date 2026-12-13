@@ -188,6 +188,9 @@ class _ScmpFilter(ctypes.Structure):
     pass
 
 
+SECCOMP_ERROR = ""
+
+
 def load_seccomp(denied: tuple[str, ...]) -> bool:
     """Install a deny-list seccomp filter. Returns False when libseccomp is absent."""
     library = ctypes.util.find_library("seccomp")
@@ -197,6 +200,8 @@ def load_seccomp(denied: tuple[str, ...]) -> bool:
     # set, and inside the sandbox this process deliberately has no capabilities.
     libc = ctypes.CDLL("libc.so.6", use_errno=True)
     if libc.prctl(38, 1, 0, 0, 0) != 0:  # PR_SET_NO_NEW_PRIVS
+        global SECCOMP_ERROR
+        SECCOMP_ERROR = f"prctl(no_new_privs) failed with errno {ctypes.get_errno()}"
         return False
     lib = ctypes.CDLL(library, use_errno=True)
     lib.seccomp_init.restype = ctypes.POINTER(_ScmpFilter)
@@ -218,8 +223,12 @@ def load_seccomp(denied: tuple[str, ...]) -> bool:
             if number < 0:
                 continue
             if lib.seccomp_rule_add(context, scmp_act_errno, number, 0) != 0:
+                SECCOMP_ERROR = f"seccomp_rule_add failed for {name}"
                 return False
-        return lib.seccomp_load(context) == 0
+        loaded = lib.seccomp_load(context)
+        if loaded != 0:
+            SECCOMP_ERROR = f"seccomp_load failed with errno {ctypes.get_errno()}"
+        return loaded == 0
     finally:
         lib.seccomp_release(context)
 
@@ -288,7 +297,7 @@ def main(argv: list[str]) -> int:
                   seccomp_available=bool(ctypes.util.find_library("seccomp")))
         apply_limits(config)
         if not load_seccomp(config["deny_syscalls"]):
-            raise Refused("seccomp filter could not be installed")
+            raise Refused(f"seccomp filter could not be installed: {SECCOMP_ERROR}")
         result = run_operation(config, WORKSPACE)
     except Refused as exc:
         return refuse(str(exc))
