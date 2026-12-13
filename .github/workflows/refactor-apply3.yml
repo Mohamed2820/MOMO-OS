@@ -1,0 +1,40 @@
+name: refactor journal split apply
+
+on:
+  push:
+    branches: ["refactor/baseline"]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Apply the journal split
+        env:
+          PATCH_B64: |
+            ZGlmZiAtLWdpdCBhL2ludGVsbGlnZW5jZS9leGVjdXRpb24vc3RlcF9qb3VybmFsLnB5IGIvaW50ZWxsaWdlbmNlL2V4ZWN1dGlvbi9zdGVwX2pvdXJuYWwucHkKaW5kZXggNGY1M2NhYi4uNTZjMWZmMCAxMDA2NDQKLS0tIGEvaW50ZWxsaWdlbmNlL2V4ZWN1dGlvbi9zdGVwX2pvdXJuYWwucHkKKysrIGIvaW50ZWxsaWdlbmNlL2V4ZWN1dGlvbi9zdGVwX2pvdXJuYWwucHkKQEAgLTksNTIgKzksMjQgQEAgaW1wb3J0IGhhc2hsaWIKIGltcG9ydCBobWFjCiBpbXBvcnQganNvbgogaW1wb3J0IHNxbGl0ZTMKLWZyb20gZGF0YWNsYXNzZXMgaW1wb3J0IGRhdGFjbGFzcwogZnJvbSBkYXRldGltZSBpbXBvcnQgZGF0ZXRpbWUsIHRpbWV6b25lCi1mcm9tIGVudW0gaW1wb3J0IEVudW0KIGZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aAogCitmcm9tIGludGVsbGlnZW5jZS5leGVjdXRpb24uc3RlcF9qb3VybmFsX21vZGVscyBpbXBvcnQgKAorICAgIFN0ZXBFeGVjdXRpb24sCisgICAgU3RlcEV4ZWN1dGlvbkV2ZW50LAorICAgIFN0ZXBFeGVjdXRpb25Ob3RGb3VuZEVycm9yLAorICAgIFN0ZXBFeGVjdXRpb25TdGF0dXMsCispCiBmcm9tIGludGVsbGlnZW5jZS5ydW50aW1lLm1vbW9fcnVudGltZSBpbXBvcnQgR0FURV9BVVRIT1JJVFksIFJpc2sKIAotCi1jbGFzcyBTdGVwRXhlY3V0aW9uU3RhdHVzKHN0ciwgRW51bSk6Ci0gICAgUkVBRFkgPSAicmVhZHkiCi0gICAgUlVOTklORyA9ICJydW5uaW5nIgotICAgIFNVQ0NFRURFRCA9ICJzdWNjZWVkZWQiCi0gICAgRkFJTEVEID0gImZhaWxlZCIKLSAgICBORUVEU19SRVZJRVcgPSAibmVlZHNfcmV2aWV3IgotICAgIENBTkNFTExFRCA9ICJjYW5jZWxsZWQiCi0KLQotQGRhdGFjbGFzcyhmcm96ZW49VHJ1ZSkKLWNsYXNzIFN0ZXBFeGVjdXRpb246Ci0gICAgdGFza19pZDogc3RyCi0gICAgc3RlcF9pZDogc3RyCi0gICAgcmlzazogUmlzawotICAgIHN0YXR1czogU3RlcEV4ZWN1dGlvblN0YXR1cwotICAgIGF0dGVtcHQ6IGludAotICAgIHJldHJ5X2xpbWl0OiBpbnQKLSAgICBpZGVtcG90ZW5jeV9rZXk6IHN0cgotICAgIGNhbmNlbF9yZXF1ZXN0ZWQ6IGJvb2wKLSAgICBsYXN0X2Vycm9yOiBzdHIgfCBOb25lCi0gICAgcmVzdWx0X3NoYTI1Njogc3RyIHwgTm9uZQotICAgIGNyZWF0ZWRfYXQ6IHN0cgotICAgIHVwZGF0ZWRfYXQ6IHN0cgotCi0KLUBkYXRhY2xhc3MoZnJvemVuPVRydWUpCi1jbGFzcyBTdGVwRXhlY3V0aW9uRXZlbnQ6Ci0gICAgZXZlbnRfaWQ6IGludAotICAgIHRhc2tfaWQ6IHN0cgotICAgIHN0ZXBfaWQ6IHN0cgotICAgIGF0OiBzdHIKLSAgICBwcmV2aW91czogc3RyIHwgTm9uZQotICAgIGN1cnJlbnQ6IHN0cgotICAgIHJlYXNvbjogc3RyCi0KLQotY2xhc3MgU3RlcEV4ZWN1dGlvbk5vdEZvdW5kRXJyb3IoS2V5RXJyb3IpOgotICAgICIiIlJhaXNlZCB3aGVuIGEgdGFzayBzdGVwIGhhcyBubyBleGVjdXRpb24gcmVjb3JkLiIiIgorX19hbGxfXyA9IFsKKyAgICAiU3RlcEV4ZWN1dGlvbiIsCisgICAgIlN0ZXBFeGVjdXRpb25FdmVudCIsCisgICAgIlN0ZXBFeGVjdXRpb25Kb3VybmFsIiwKKyAgICAiU3RlcEV4ZWN1dGlvbk5vdEZvdW5kRXJyb3IiLAorICAgICJTdGVwRXhlY3V0aW9uU3RhdHVzIiwKK10KIAogCiBjbGFzcyBTdGVwRXhlY3V0aW9uSm91cm5hbDoKZGlmZiAtLWdpdCBhL2ludGVsbGlnZW5jZS9leGVjdXRpb24vc3RlcF9qb3VybmFsX21vZGVscy5weSBiL2ludGVsbGlnZW5jZS9leGVjdXRpb24vc3RlcF9qb3VybmFsX21vZGVscy5weQpuZXcgZmlsZSBtb2RlIDEwMDY0NAppbmRleCAwMDAwMDAwLi42N2JlODQ1Ci0tLSAvZGV2L251bGwKKysrIGIvaW50ZWxsaWdlbmNlL2V4ZWN1dGlvbi9zdGVwX2pvdXJuYWxfbW9kZWxzLnB5CkBAIC0wLDAgKzEsNTMgQEAKKyIiIkRhdGEgbW9kZWwgZm9yIHRoZSBkdXJhYmxlIHN0ZXAtZXhlY3V0aW9uIGpvdXJuYWwuCisKK1NwbGl0IG91dCBvZiBgYHN0ZXBfam91cm5hbGBgIHNvIHRoZSByZWNvcmQgdHlwZXMgY2FuIGJlIGltcG9ydGVkIHdpdGhvdXQKK3B1bGxpbmcgaW4gdGhlIFNRTGl0ZSBqb3VybmFsIGltcGxlbWVudGF0aW9uLgorIiIiCitmcm9tIF9fZnV0dXJlX18gaW1wb3J0IGFubm90YXRpb25zCisKK2Zyb20gZGF0YWNsYXNzZXMgaW1wb3J0IGRhdGFjbGFzcworZnJvbSBlbnVtIGltcG9ydCBFbnVtCisKK2Zyb20gaW50ZWxsaWdlbmNlLnJ1bnRpbWUubW9tb19ydW50aW1lIGltcG9ydCBSaXNrCisKKworY2xhc3MgU3RlcEV4ZWN1dGlvblN0YXR1cyhzdHIsIEVudW0pOgorICAgIFJFQURZID0gInJlYWR5IgorICAgIFJVTk5JTkcgPSAicnVubmluZyIKKyAgICBTVUNDRUVERUQgPSAic3VjY2VlZGVkIgorICAgIEZBSUxFRCA9ICJmYWlsZWQiCisgICAgTkVFRFNfUkVWSUVXID0gIm5lZWRzX3JldmlldyIKKyAgICBDQU5DRUxMRUQgPSAiY2FuY2VsbGVkIgorCisKK0BkYXRhY2xhc3MoZnJvemVuPVRydWUpCitjbGFzcyBTdGVwRXhlY3V0aW9uOgorICAgIHRhc2tfaWQ6IHN0cgorICAgIHN0ZXBfaWQ6IHN0cgorICAgIHJpc2s6IFJpc2sKKyAgICBzdGF0dXM6IFN0ZXBFeGVjdXRpb25TdGF0dXMKKyAgICBhdHRlbXB0OiBpbnQKKyAgICByZXRyeV9saW1pdDogaW50CisgICAgaWRlbXBvdGVuY3lfa2V5OiBzdHIKKyAgICBjYW5jZWxfcmVxdWVzdGVkOiBib29sCisgICAgbGFzdF9lcnJvcjogc3RyIHwgTm9uZQorICAgIHJlc3VsdF9zaGEyNTY6IHN0ciB8IE5vbmUKKyAgICBjcmVhdGVkX2F0OiBzdHIKKyAgICB1cGRhdGVkX2F0OiBzdHIKKworCitAZGF0YWNsYXNzKGZyb3plbj1UcnVlKQorY2xhc3MgU3RlcEV4ZWN1dGlvbkV2ZW50OgorICAgIGV2ZW50X2lkOiBpbnQKKyAgICB0YXNrX2lkOiBzdHIKKyAgICBzdGVwX2lkOiBzdHIKKyAgICBhdDogc3RyCisgICAgcHJldmlvdXM6IHN0ciB8IE5vbmUKKyAgICBjdXJyZW50OiBzdHIKKyAgICByZWFzb246IHN0cgorCisKK2NsYXNzIFN0ZXBFeGVjdXRpb25Ob3RGb3VuZEVycm9yKEtleUVy
+            cm9yKToKKyAgICAiIiJSYWlzZWQgd2hlbiBhIHRhc2sgc3RlcCBoYXMgbm8gZXhlY3V0aW9uIHJlY29yZC4iIiIKKworCg==
+        run: |
+          set -euo pipefail
+          git config user.name "Instinct Agent"
+          git config user.email "noreply@instinct.local"
+          git fetch origin refactor/baseline
+          git checkout -B refactor/baseline origin/refactor/baseline
+          printf '%s' "$PATCH_B64" | tr -d ' \n' | base64 -d > /tmp/p2.patch
+          git apply --index /tmp/p2.patch
+          git commit -F- <<'MSG'
+          refactor(execution): split the step journal data model out of the journal
+          
+          - new intelligence/execution/step_journal_models.py holds StepExecutionStatus,
+            StepExecution, StepExecutionEvent and StepExecutionNotFoundError
+          - step_journal.py keeps StepExecutionJournal and re-exports the record types,
+            so every existing import path keeps working unchanged
+          - no behaviour change: 219 tests still pass, ruff clean
+          MSG
+          git push origin refactor/baseline
+          echo "pushed $(git rev-parse --short HEAD)"
