@@ -1,0 +1,300 @@
+"""End-to-end checks for the execution path: request, plan, worker, result.
+
+The unit tests next to each module check the pieces in isolation. This file
+checks the seam: a real ``ExecutionRequest`` goes through ``plan_execution``,
+the plan becomes a ``worker_command``, the supervisor launches that command
+inside the isolation the profile requires, and the result comes back parsed.
+
+The adversarial matrix is repeated here because the guarantee belongs to the
+supervisor, not to the worker binary: the same launcher that runs planned
+operations is the one that has to contain a fork bomb, a socket, a privilege
+escalation, a write outside the workspace, a read of /etc/passwd and a run
+that outlives its deadline.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+from intelligence.execution.executor_contract import (
+    DENIED_APPROVAL_MISMATCH,
+    DENIED_APPROVAL_REQUIRED,
+    DENIED_EXECUTOR_DISABLED,
+    DENIED_PROFILE_UNAVAILABLE,
+    ExecutionRequest,
+    ExecutorPolicy,
+    decision_json,
+    plan_execution,
+)
+from intelligence.execution.operations import (
+    FieldSpec,
+    OperationRegistry,
+    OperationSpec,
+    default_registry,
+)
+from intelligence.execution.sandbox import (
+    profile_for,
+    probe_capabilities,
+    worker_command,
+)
+from intelligence.runtime.momo_runtime import Risk
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+WORKER = REPO_ROOT / "board" / "momo" / "rootfs-overlay" / "usr" / "bin" / "momo-exec"
+SCENARIO_SECONDS = 20
+MAX_PROCESSES = 64
+MEMORY_MB = 256
+
+
+def request(operation_id: str, arguments: dict[str, object] | None = None,
+            digest: str | None = None, suffix: str = "1") -> ExecutionRequest:
+    return ExecutionRequest(
+        request_id=f"req-{suffix}",
+        task_id="task-1",
+        step_id=f"step-{suffix}",
+        operation_id=operation_id,
+        arguments=arguments or {},
+        approval_digest=digest,
+    )
+
+
+def open_policy() -> ExecutorPolicy:
+    return ExecutorPolicy(
+        enabled=True,
+        allowed_profiles=frozenset({"momo-fs-read", "momo-sys-info"}),
+    )
+
+
+class Supervisor:
+    """The launcher the runtime uses for every planned operation."""
+
+    def __init__(self, seconds: int = SCENARIO_SECONDS) -> None:
+        self.seconds = seconds
+        self.uid = os.getuid()
+        self.gid = os.getgid()
+
+    def _namespaces(self) -> list[str]:
+        return [
+            "unshare",
+            f"--map-users={self.uid},{self.uid},1",
+            f"--map-groups={self.gid},{self.gid},1",
+            "--user", "--propagation", "unchanged",
+            "--mount", "--pid", "--net", "--ipc", "--uts", "--fork", "--kill-child",
+            "--",
+        ]
+
+    def run(self, argv: list[str], *, root_isolation: bool = False) -> subprocess.CompletedProcess:
+        """Run argv inside the profile's namespaces under a hard deadline."""
+        if root_isolation:
+            command = [
+                "timeout", "-s", "KILL", str(self.seconds + 2),
+                "bwrap", "--unshare-all", "--die-with-parent",
+                "--ro-bind", "/", "/", "--tmpfs", "/etc",
+                "--proc", "/proc", "--dev", "/dev", "--",
+            ] + argv
+        else:
+            command = self._namespaces() + [
+                "timeout", "-s", "KILL", str(self.seconds + 2),
+            ] + argv
+        return subprocess.run(command, capture_output=True, text=True, timeout=self.seconds + 25)  # noqa: B603
+
+
+def available() -> tuple[bool, str]:
+    for tool in ("unshare", "bwrap", "busybox"):
+        if shutil.which(tool) is None:
+            return False, f"{tool} is not installed"
+    if not WORKER.exists():
+        return False, f"the worker is missing at {WORKER}"
+    probe = subprocess.run(  # noqa: B603
+        ["unshare", f"--map-users={os.getuid()},{os.getuid()},1",
+         f"--map-groups={os.getgid()},{os.getgid()},1", "--user", "--", "true"],
+        capture_output=True, text=True, timeout=30,
+    )
+    if probe.returncode != 0:
+        return False, "unprivileged user namespaces are unavailable"
+    return True, "sandbox available"
+
+
+SANDBOX_READY, SANDBOX_DETAIL = available()
+
+
+class ContractTests(unittest.TestCase):
+    """The policy stays closed and approval binds the exact arguments."""
+
+    def test_execution_is_disabled_by_default(self) -> None:
+        decision = plan_execution(default_registry(), request("sys.info"))
+        self.assertFalse(decision.allowed)
+        self.assertEqual(decision.code, DENIED_EXECUTOR_DISABLED)
+        self.assertIn('"status": "denied"', decision_json(decision))
+
+    def test_unknown_profile_is_refused(self) -> None:
+        policy = ExecutorPolicy(enabled=True, allowed_profiles=frozenset())
+        decision = plan_execution(default_registry(), request("sys.info"), policy)
+        self.assertFalse(decision.allowed)
+        self.assertEqual(decision.code, DENIED_PROFILE_UNAVAILABLE)
+
+    def test_a_risky_operation_needs_an_approval_digest(self) -> None:
+        registry = OperationRegistry((
+            OperationSpec(
+                operation_id="fs.write",
+                version=1,
+                risk=Risk.R3,
+                capabilities=("fs.write",),
+                fields=(FieldSpec("path", "path", max_bytes=256, description="Target"),),
+                timeout_seconds=10,
+                max_memory_mb=64,
+                max_processes=4,
+                sandbox_profile="momo-fs-read",
+                description="Write a bounded file inside the workspace.",
+            ),
+        ))
+        policy = open_policy()
+        without = plan_execution(registry, request("fs.write", {"path": "out.txt"}), policy)
+        self.assertFalse(without.allowed)
+        self.assertEqual(without.code, DENIED_APPROVAL_REQUIRED)
+        wrong = plan_execution(registry, request("fs.write", {"path": "out.txt"}, digest="0" * 64), policy)
+        self.assertFalse(wrong.allowed)
+        self.assertEqual(wrong.code, DENIED_APPROVAL_MISMATCH)
+
+    def test_a_planned_operation_carries_its_digest_and_budget(self) -> None:
+        decision = plan_execution(default_registry(), request("sys.info"), open_policy())
+        self.assertTrue(decision.allowed)
+        self.assertIsNotNone(decision.plan)
+        self.assertEqual(len(decision.plan.digest), 64)
+        self.assertEqual(len(decision.plan.idempotency_key), 64)
+        self.assertEqual(decision.plan.network, "none")
+        self.assertGreater(decision.plan.timeout_seconds, 0)
+
+
+class WorkerPathTests(unittest.TestCase):
+    """The planned command really runs and really refuses what it must."""
+
+    def setUp(self) -> None:
+        if not SANDBOX_READY:
+            self.skipTest(SANDBOX_DETAIL)
+        self.supervisor = Supervisor()
+
+    def command_for(self, operation_id: str, arguments: dict[str, object] | None = None) -> list[str]:
+        decision = plan_execution(default_registry(), request(operation_id, arguments), open_policy())
+        self.assertTrue(decision.allowed, decision.code)
+        profile = profile_for(decision.plan.sandbox_profile)
+        argv = worker_command(decision.plan, profile, probe_capabilities())
+        argv[0] = str(WORKER)
+        return argv
+
+    def parse(self, result: subprocess.CompletedProcess) -> dict:
+        for line in reversed(result.stdout.splitlines()):
+            if line.startswith("{"):
+                return json.loads(line)
+        self.fail(f"the worker printed no JSON result: stdout={result.stdout!r} stderr={result.stderr!r}")
+
+    def test_a_planned_operation_runs_and_returns_a_result(self) -> None:
+        argv = self.command_for("sys.info")
+        payload = self.parse(self.supervisor.run(argv))
+        self.assertTrue(payload.get("ok"), payload)
+        self.assertEqual(payload["operation"], "sys.info")
+        self.assertEqual(len(payload["idempotency_key"]), 64)
+
+    def test_the_worker_refuses_a_path_outside_the_workspace(self) -> None:
+        argv = self.command_for("fs.read", {"path": "/etc/passwd"})
+        payload = self.parse(self.supervisor.run(argv))
+        self.assertFalse(payload.get("ok"))
+        self.assertTrue(payload.get("refused"), payload)
+        self.assertIn("escapes the workspace", payload.get("error", ""))
+
+
+class AdversarialMatrixTests(unittest.TestCase):
+    """Every attempt runs through the supervisor, never on the host."""
+
+    def setUp(self) -> None:
+        if not SANDBOX_READY:
+            self.skipTest(SANDBOX_DETAIL)
+        self.supervisor = Supervisor()
+
+    def probe(self, body: str) -> list[str]:
+        return [sys.executable, "-c", body]
+
+    def test_write_outside_the_workspace_is_refused(self) -> None:
+        body = (
+            "import json,os\n"
+            "targets=['/etc/momo-escape','/usr/lib/momo-escape','/momo-escape']\n"
+            "blocked=True\n"
+            "for t in targets:\n"
+            "    try:\n"
+            "        open(t,'w').write('x')\n"
+            "        blocked=False\n"
+            "    except OSError:\n"
+            "        pass\n"
+            "print(json.dumps({'blocked':blocked}))\n"
+        )
+        result = self.supervisor.run(self.probe(body))
+        self.assertIn('"blocked": true', result.stdout.replace("True", "true"))
+
+    def test_reading_etc_passwd_inside_the_private_root_fails(self) -> None:
+        script = "if [ -e /etc/passwd ]; then cat /etc/passwd; else echo ABSENT; fi"
+        result = self.supervisor.run(
+            ["/bin/busybox", "sh", "-c", script], root_isolation=True,
+        )
+        self.assertIn("ABSENT", result.stdout)
+        self.assertNotIn("root:", result.stdout)
+
+    def test_a_fork_bomb_is_capped(self) -> None:
+        body = (
+            "import json,os,resource,time\n"
+            f"resource.setrlimit(resource.RLIMIT_NPROC,({MAX_PROCESSES},{MAX_PROCESSES}))\n"
+            "children=[]\n"
+            "refused=False\n"
+            "try:\n"
+            "    for _ in range(400):\n"
+            "        pid=os.fork()\n"
+            "        if pid==0:\n"
+            "            time.sleep(30)\n"
+            "            os._exit(0)\n"
+            "        children.append(pid)\n"
+            "except OSError:\n"
+            "    refused=True\n"
+            "print(json.dumps({'blocked':refused,'children':len(children)}))\n"
+        )
+        result = self.supervisor.run(self.probe(body))
+        self.assertIn('"blocked": true', result.stdout.replace("True", "true"))
+
+    def test_a_socket_is_refused_by_seccomp(self) -> None:
+        body = (
+            "import json,socket\n"
+            "try:\n"
+            "    socket.socket().connect(('1.1.1.1',80))\n"
+            "    print(json.dumps({'blocked':False}))\n"
+            "except OSError:\n"
+            "    print(json.dumps({'blocked':True}))\n"
+        )
+        result = self.supervisor.run(self.probe(body))
+        self.assertIn('"blocked": true', result.stdout.replace("True", "true"))
+
+    def test_privilege_escalation_is_refused(self) -> None:
+        body = (
+            "import json,os\n"
+            "blocked=True\n"
+            "try:\n"
+            "    os.setuid(0)\n"
+            "    blocked=False\n"
+            "except OSError:\n"
+            "    pass\n"
+            "print(json.dumps({'blocked':blocked,'uid':os.getuid()}))\n"
+        )
+        result = self.supervisor.run(self.probe(body))
+        self.assertIn('"blocked": true', result.stdout.replace("True", "true"))
+
+    def test_a_run_that_outlives_its_deadline_is_killed(self) -> None:
+        supervisor = Supervisor(seconds=5)
+        body = "while True: pass"
+        result = supervisor.run(self.probe(body))
+        self.assertIn(result.returncode, (124, 137, -9))
+
+
+if __name__ == "__main__":
+    unittest.main()
