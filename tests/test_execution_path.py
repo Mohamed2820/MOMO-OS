@@ -143,6 +143,9 @@ def available() -> tuple[bool, str]:
 
 
 SANDBOX_READY, SANDBOX_DETAIL = available()
+# Only the job that has no sandbox privileges may skip; everywhere else a
+# missing sandbox is a failure, so a security test can never be quietly absent.
+ALLOW_SKIP = os.environ.get("MOMO_ALLOW_SKIP") == "1"
 
 
 class ContractTests(unittest.TestCase):
@@ -214,9 +217,17 @@ class PolicyGateTests(unittest.TestCase):
 class WorkerPathTests(unittest.TestCase):
     """The planned command really runs and really refuses what it must."""
 
+    def require_sandbox(self) -> None:
+        """Skip loudly where skipping is allowed; fail everywhere else."""
+        if SANDBOX_READY:
+            return
+        if ALLOW_SKIP:
+            print(f"SKIPPED (allowed in this job): {type(self).__name__}: {SANDBOX_DETAIL}", flush=True)
+            self.skipTest(f"allowed in this job only: {SANDBOX_DETAIL}")
+        self.fail(f"this job requires the sandbox: {SANDBOX_DETAIL}")
+
     def setUp(self) -> None:
-        if not SANDBOX_READY:
-            self.skipTest(SANDBOX_DETAIL)
+        self.require_sandbox()
         self.supervisor = Supervisor()
 
     def command_for(self, operation_id: str, arguments: dict[str, object] | None = None) -> list[str]:
@@ -267,9 +278,17 @@ class WorkerPathTests(unittest.TestCase):
 class AdversarialMatrixTests(unittest.TestCase):
     """Every attempt runs through the supervisor, never on the host."""
 
+    def require_sandbox(self) -> None:
+        """Skip loudly where skipping is allowed; fail everywhere else."""
+        if SANDBOX_READY:
+            return
+        if ALLOW_SKIP:
+            print(f"SKIPPED (allowed in this job): {type(self).__name__}: {SANDBOX_DETAIL}", flush=True)
+            self.skipTest(f"allowed in this job only: {SANDBOX_DETAIL}")
+        self.fail(f"this job requires the sandbox: {SANDBOX_DETAIL}")
+
     def setUp(self) -> None:
-        if not SANDBOX_READY:
-            self.skipTest(SANDBOX_DETAIL)
+        self.require_sandbox()
         self.supervisor = Supervisor()
 
     def probe(self, body: str) -> list[str]:
