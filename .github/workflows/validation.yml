@@ -95,7 +95,10 @@ jobs:
           # appliance delegates one at boot. The runtime then uses its direct
           # backend; systemd is only the fallback and is not trusted here.
           sudo mkdir -p /sys/fs/cgroup/momo-ci
-          sudo chown "$(id -u):$(id -g)" /sys/fs/cgroup/momo-ci
+          # The kernel creates the cgroup's own control files owned by root, so
+          # the directory alone is not enough: the runtime has to be able to
+          # write cgroup.subtree_control as well as create children.
+          sudo chown -R "$(id -u):$(id -g)" /sys/fs/cgroup/momo-ci
           # No MOMO_ALLOW_SKIP here on purpose: this job must show the kernel
           # enforcing the memory limit and refusing the extra processes, or fail.
           MOMO_CGROUP_ROOT=/sys/fs/cgroup/momo-ci \
