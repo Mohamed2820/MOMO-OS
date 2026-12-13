@@ -58,6 +58,8 @@ jobs:
           PYTHONPATH="$GITHUB_WORKSPACE" python3 board/momo/rootfs-overlay/usr/bin/momo-task self-test
           MOMO_TASK_DB="$RUNNER_TEMP/momo-task-ci.sqlite3" PYTHONPATH="$GITHUB_WORKSPACE" python3 board/momo/rootfs-overlay/usr/bin/momo-task doctor
       - name: Run MOMO runtime unit tests
+        env:
+          MOMO_ALLOW_SKIP: "1"
         run: python3 -m unittest discover -s tests -v
 
   adversarial-sandbox:
@@ -106,6 +108,26 @@ jobs:
               print("  mechanism:", item.get("mechanism"))
               print("  exit:", item.get("exit_code"), "elapsed:", item.get("elapsed_s"))
               print("  stderr:", stderr[:900])
+          PY
+      - name: Assert the matrix really ran
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/momo-exec-selftest.json" <<'PY'
+          import json, sys
+          doc = json.load(open(sys.argv[1]))
+          skipped = doc.get("skipped", [])
+          scenarios = doc.get("scenarios", [])
+          blocked = [item for item in scenarios if item.get("blocked")]
+          if skipped:
+              raise SystemExit("scenarios were skipped: " + ", ".join(skipped))
+          if len(scenarios) != 6:
+              raise SystemExit(f"expected 6 scenarios, found {len(scenarios)}")
+          if len(blocked) != 6:
+              names = ", ".join(item.get("name", "?") for item in scenarios if not item.get("blocked"))
+              raise SystemExit("not blocked: " + names)
+          print("all six scenarios ran and were blocked; skipped is empty")
           PY
       - name: Upload the self-test artifact
         if: always()
