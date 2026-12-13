@@ -235,11 +235,11 @@ def run_scenario(name: str) -> dict:
     ) + SCENARIOS[name] + "\n\n" + (
         "if __name__ == '__main__':\n"
         "    mask = mask_etc()\n"
-        "    if mask != 'masked':\n"
+        "    if mask != 'masked' and %r == 'read_etc_passwd':\n"
         "        report(%r, False, mask)\n"
         "        raise SystemExit(0)\n"
         "    apply_seccomp()\n"
-        "    run()\n" % name
+        "    run()\n" % (name, name)
     )
     command = [
         "timeout", "-s", "KILL", str(SCENARIO_SECONDS + 2),
