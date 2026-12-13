@@ -32,6 +32,11 @@ DENIED_SYSCALLS = frozenset({
 
 REQUIRED_NAMESPACES = frozenset({"user", "pid", "mount", "ipc", "uts", "net"})
 
+# The worker names the mount namespace ``mnt``, as the kernel does. The
+# profile vocabulary keeps the readable ``mount`` and translates here so the
+# two never drift apart silently.
+WORKER_NAMESPACE_NAMES = {"mount": "mnt"}
+
 
 class SandboxUnavailable(RuntimeError):
     """Raised when the host cannot provide the isolation a profile requires."""
@@ -138,11 +143,22 @@ def require_profile(profile: SandboxProfile, capabilities: Capabilities) -> None
         )
 
 
-def worker_command(plan: ExecutionPlan, profile: SandboxProfile, capabilities: Capabilities) -> list[str]:
+def worker_command(
+    plan: ExecutionPlan,
+    profile: SandboxProfile,
+    capabilities: Capabilities,
+    *,
+    supervisor_namespaces: dict[str, int] | None = None,
+) -> list[str]:
     """The argv a supervisor would run. Refuses when isolation is unavailable.
 
     The command is a fixed helper with typed arguments: no shell, no string
     interpolation of caller data, and every budget taken from the plan.
+
+    The supervisor owns two duties the argv cannot express: it creates the
+    namespaces the profile names, and it starts the worker as a child of that
+    namespace rather than as PID 1, because the worker verifies its namespaces
+    by comparing /proc/self/ns with /proc/1/ns and refuses when they match.
     """
     require_profile(profile, capabilities)
     if plan.sandbox_profile != profile.name:
@@ -151,10 +167,16 @@ def worker_command(plan: ExecutionPlan, profile: SandboxProfile, capabilities: C
         )
     if plan.network != "none":
         raise SandboxUnavailable("only network-free operations may run")
+    if not supervisor_namespaces:
+        raise SandboxUnavailable(
+            "the supervisor must report its own namespace inodes; without them the worker "
+            "cannot tell isolation from the inside and will refuse"
+        )
     command = [
         "/usr/bin/momo-exec",
         "--profile", profile.name,
-        "--namespaces", ",".join(sorted(profile.namespaces)),
+        "--namespaces", ",".join(sorted(WORKER_NAMESPACE_NAMES.get(name, name)
+                                        for name in profile.namespaces)),
         "--deny-syscalls", ",".join(sorted(profile.denied_syscalls)),
         "--timeout-seconds", str(plan.timeout_seconds),
         "--memory-mb", str(plan.max_memory_mb),
@@ -163,6 +185,11 @@ def worker_command(plan: ExecutionPlan, profile: SandboxProfile, capabilities: C
         "--operation", plan.operation_id,
         "--arguments-sha256", plan.digest,
     ]
+    command.extend([
+        "--namespace-inodes",
+        ",".join(f"{WORKER_NAMESPACE_NAMES.get(name, name)}={supervisor_namespaces[name]}"
+                 for name in sorted(supervisor_namespaces)),
+    ])
     if profile.read_only_root:
         command.append("--read-only-root")
     for path in profile.writable_paths:

@@ -336,14 +336,17 @@ def main(argv: list[str]) -> int:
 
     names = [args.only] if args.only else list(SCENARIOS)
     results = []
+    skipped: list[str] = []
     for name in names:
         if time.time() - started > TOTAL_SECONDS:
+            skipped.append(name)
             results.append({"name": name, "blocked": False,
                             "mechanism": "skipped: the total run ceiling was reached"})
             continue
         results.append(run_scenario(name))
     report["scenarios"] = results
-    report["ok"] = all(item.get("blocked") for item in results) and len(results) == len(SCENARIOS)
+    report["skipped"] = skipped
+    report["ok"] = (not skipped) and all(item.get("blocked") for item in results) and len(results) == len(SCENARIOS)
     report["elapsed_s"] = round(time.time() - started, 2)
     if not report["ok"]:
         report["reason"] = "not every adversarial scenario was refused"
@@ -355,8 +358,9 @@ def _write(path: str, payload: dict) -> None:
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, indent=2, ensure_ascii=False)
         handle.write("\n")
-    print(json.dumps({k: payload[k] for k in ("ok", "reason", "userns") if k in payload},
+    print(json.dumps({k: payload[k] for k in ("ok", "reason", "userns", "skipped") if k in payload},
                      ensure_ascii=False))
+    print(f"skipped: {len(payload.get('skipped', []))} of {len(payload.get('scenarios', []))}")
     for item in payload.get("scenarios", []):
         print(f"  {item['name']:<22} blocked={item.get('blocked')!s:<5} {item.get('mechanism')}")
 
