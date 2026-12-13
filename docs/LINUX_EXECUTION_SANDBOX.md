@@ -82,6 +82,32 @@ Every operation must have:
 
 Reject unknown fields, path traversal, symlink escapes, device paths, executable selection and arbitrary shell fragments. Resolve file access against an opened directory descriptor and enforce containment at the OS boundary, not only with string-prefix checks.
 
+
+## 5a. Typed operation catalog (implemented)
+
+`intelligence/execution/operations.py` is the first piece of the typed operation
+model. It holds `OperationSpec` (id, version, risk, capabilities, strict input
+schema, timeout, memory and process budget, network policy, sandbox profile) and
+`OperationRegistry`, which validates and canonicalises a call and returns an
+`OperationCall` with a stable digest. Unknown operations, unknown arguments,
+absolute paths, `.`/`..` segments, backslashes, control characters and oversized
+values are refused before anything reaches a worker.
+
+Nothing in the catalog executes. The executor that consumes it must still be
+built behind the isolation profile in section 4, and `tool_execution` stays
+disabled until the adversarial matrix in section 7 passes.
+
+### Version policy
+
+The catalog and every runtime module must run on the interpreter the image
+actually ships, not on the newest interpreter available. Buildroot 2026.08.1
+provides the image's Python and libseccomp; the readiness probe in the image
+workflow is the evidence for the exact version, and `pyproject.toml` keeps
+`requires-python >= 3.10` so the host CI and the image agree. If a newer
+interpreter or sandbox primitive (cgroup v2 delegation, seccomp user
+notification, Landlock) is available in that image, adopting it is a separate
+change with its own probe and evidence; none of them is assumed today.
+
 ## 6. Reliability and recovery
 
 - Persist dispatch intent before launching a worker.
