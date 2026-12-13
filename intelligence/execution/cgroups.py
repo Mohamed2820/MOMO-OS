@@ -11,6 +11,12 @@ Neither available means the operation is refused. There is no third path and no
 run without limits: an unmeasured process is exactly what this module exists to
 prevent. ``systemd-run`` is a CI convenience, not the product path; the MOMO
 image is Buildroot and may not carry systemd at all.
+
+A backend is only accepted after it proves it applies the limit, not after it
+accepts the request: the direct backend reads ``memory.max`` and ``pids.max``
+back from the child cgroup, and the systemd backend reads the limit from inside
+a scope it just started. GitHub's own runners accepted ``MemoryMax`` on a user
+scope and enforced nothing, which is exactly the case this check exists for.
 """
 from __future__ import annotations
 
@@ -21,6 +27,20 @@ from dataclasses import dataclass
 from pathlib import Path
 
 MIB = 1024 * 1024
+LIMIT_FILES = ("memory.max", "pids.max")
+CONTROLLERS = ("memory", "pids")
+# A delegated subtree the operator prepared for MOMO: a cgroup the runtime user
+# may create children in. CI provisions it; an appliance can hand it over at
+# boot. It is tried before the process's own cgroup because it is the one the
+# platform made writable on purpose.
+DELEGATED_ROOT = Path("/sys/fs/cgroup/momo")
+DELEGATED_ENV = "MOMO_CGROUP_ROOT"
+
+_PROBE_SCRIPT = (
+    'p=$(sed -n "s/^0:://p" /proc/self/cgroup); '
+    '[ -n "$p" ] || exit 97; '
+    'cat "/sys/fs/cgroup$p/memory.max"'
+)
 
 
 class CgroupUnavailable(RuntimeError):
@@ -67,55 +87,98 @@ def _current_cgroup(root: Path) -> Path | None:
     return root / "sys/fs/cgroup" / relative if relative else root / "sys/fs/cgroup"
 
 
-def _probe_direct(root: Path) -> CgroupBackend | None:
-    if not (root / "sys/fs/cgroup/cgroup.controllers").exists():
-        return None
+def candidate_parents(root: Path = Path("/")) -> tuple[Path, ...]:
+    """Where a child cgroup could be created, most specific first."""
     candidates: list[Path] = []
+    if str(root) == "/":
+        override = os.environ.get(DELEGATED_ENV)
+        if override:
+            candidates.append(Path(override))
+        candidates.append(DELEGATED_ROOT)
     current = _current_cgroup(root)
     if current is not None:
         candidates.append(current)
     candidates.append(root / "sys/fs/cgroup")
-    for parent in candidates:
+    return tuple(dict.fromkeys(candidates))
+
+
+def _enable_controllers(parent: Path) -> None:
+    """Ask the parent to hand its children the memory and pids controllers."""
+    control = parent / "cgroup.subtree_control"
+    try:
+        current = control.read_text(encoding="utf-8").split()
+    except OSError:
+        return
+    missing = [name for name in CONTROLLERS if f"+{name}" not in current]
+    if not missing:
+        return
+    try:
+        control.write_text(" ".join(f"+{name}" for name in missing), encoding="utf-8")
+    except OSError:
+        # The write is best effort: the probe below decides, not this call.
+        pass
+
+
+def probe_direct(root: Path = Path("/")) -> CgroupBackend | None:
+    """Accept the direct backend only if a child cgroup takes both limits."""
+    if not (root / "sys/fs/cgroup/cgroup.controllers").exists():
+        return None
+    for parent in candidate_parents(root):
+        if not parent.is_dir():
+            continue
+        _enable_controllers(parent)
         probe = parent / f"momo-probe-{os.getpid()}"
         try:
             probe.mkdir()
         except OSError:
             continue
         try:
-            probe.rmdir()
-        except OSError:
-            pass
-        return CgroupBackend("direct", f"can create a cgroup under {parent}", parent)
+            writable = all(
+                (probe / name).is_file() and os.access(probe / name, os.W_OK)
+                for name in LIMIT_FILES
+            )
+        finally:
+            try:
+                probe.rmdir()
+            except OSError:
+                pass
+        if writable:
+            return CgroupBackend("direct", f"a child cgroup under {parent} takes both limits", parent)
     return None
 
 
-def _probe_systemd() -> CgroupBackend | None:
+def probe_systemd() -> CgroupBackend | None:
+    """Accept the systemd backend only if a scope really applies MemoryMax."""
     binary = shutil.which("systemd-run")
     if binary is None:
         return None
+    wanted = 64 * MIB
     try:
         result = subprocess.run(  # noqa: S603 - fixed binary, fixed arguments
-            [binary, "--user", "--scope", "--quiet", "--property=MemoryMax=64M", "true"],
-            capture_output=True, text=True, timeout=20,
+            [binary, "--user", "--scope", "--quiet", "--collect",
+             f"--property=MemoryMax={wanted}", "/bin/sh", "-c", _PROBE_SCRIPT],
+            capture_output=True, text=True, timeout=30,
         )
     except (OSError, subprocess.TimeoutExpired):
         return None
     if result.returncode != 0:
         return None
-    return CgroupBackend("systemd", "systemd-run --user --scope accepts memory limits")
+    if result.stdout.strip() != str(wanted):
+        return None
+    return CgroupBackend("systemd", f"systemd-run --user --scope applies MemoryMax={wanted}")
 
 
 def detect(root: Path = Path("/")) -> tuple[CgroupBackend | None, str]:
     """Return the backend this host can really apply, or why there is none."""
-    direct = _probe_direct(root)
+    direct = probe_direct(root)
     if direct is not None:
         return direct, direct.detail
-    systemd = _probe_systemd()
+    systemd = probe_systemd()
     if systemd is not None:
         return systemd, systemd.detail
     return None, (
-        "no cgroup v2 parent is writable and systemd-run cannot start a scope; "
-        "refusing to run without a memory and process limit"
+        "no writable cgroup v2 parent takes memory.max and pids.max and no systemd "
+        "scope applies MemoryMax; refusing to run without a memory and process limit"
     )
 
 
@@ -159,15 +222,16 @@ class CgroupRunner:
         parent = self.backend.parent
         if parent is None:
             raise CgroupUnavailable("the direct backend lost its parent cgroup")
+        _enable_controllers(parent)
         group = parent / f"momo-worker-{os.getpid()}"
         try:
             group.mkdir()
         except OSError as error:
             raise CgroupUnavailable(f"cannot create the worker cgroup: {error}") from error
         try:
-            self._write(group / "memory.max", str(self.limits.memory_max_bytes))
+            self._write_checked(group / "memory.max", str(self.limits.memory_max_bytes))
             self._write(group / "memory.swap.max", "0", optional=True)
-            self._write(group / "pids.max", str(self.limits.pids_max))
+            self._write_checked(group / "pids.max", str(self.limits.pids_max))
             procs = group / "cgroup.procs"
 
             def move_child() -> None:
@@ -193,6 +257,16 @@ class CgroupRunner:
                 return
             raise CgroupUnavailable(f"cannot write {path.name}: {error}") from error
 
+    def _write_checked(self, path: Path, value: str) -> None:
+        """Write a limit and read it back; a limit that did not stick is no limit."""
+        self._write(path, value)
+        try:
+            applied = path.read_text(encoding="utf-8").strip()
+        except OSError as error:
+            raise CgroupUnavailable(f"cannot read back {path.name}: {error}") from error
+        if applied != value:
+            raise CgroupUnavailable(f"{path.name} reads {applied!r} after writing {value!r}")
+
 
 def describe(backend: CgroupBackend | None, detail: str) -> dict[str, object]:
     return {
@@ -207,6 +281,9 @@ __all__ = [
     "CgroupLimits",
     "CgroupRunner",
     "CgroupUnavailable",
+    "candidate_parents",
     "describe",
     "detect",
+    "probe_direct",
+    "probe_systemd",
 ]
