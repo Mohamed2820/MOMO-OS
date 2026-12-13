@@ -7,14 +7,14 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path, PurePosixPath
+import random
 import re
 import subprocess
 import tempfile
 import time
-import random
 import urllib.error
 import urllib.request
+from pathlib import Path, PurePosixPath
 
 from intelligence.autonomy.policy import WorkerError, _allowed
 from intelligence.autonomy.task_assignment import validate_task_response
@@ -58,7 +58,7 @@ TOOLS = [
 
 def _git(root: Path, *args: str):
     return subprocess.run(["git", "-C", str(root), *args], text=True,
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30, check=False)
+                          capture_output=True, timeout=30, check=False)
 
 
 def _tracked(root: Path) -> list[str]:
@@ -476,10 +476,8 @@ def run_agent_cycle(root: Path, task: dict, brief: str, memory: str, api_key: st
         "Repeat after each rejection until validation succeeds or the host-enforced ten-submission limit is reached. Do not modify files directly."
     )
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-    fallback_chain = list(dict.fromkeys(fallback_models))
     active_model = model
     active_api_url, active_api_key = api_url, api_key
-    active_provider = "gemini"
     available_tools = _select_tools(task)
     tool_counts: dict[str, int] = {}
     per_tool_limits = {

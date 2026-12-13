@@ -20,7 +20,11 @@ from datetime import datetime, timezone
 
 from intelligence.execution.step_journal import StepExecution
 from intelligence.runtime.approval_store import (
-    TASK_ACTION, ApprovalDenied, ApprovalStore, binding_digest, is_sha256_hex,
+    TASK_ACTION,
+    ApprovalDenied,
+    ApprovalStore,
+    binding_digest,
+    is_sha256_hex,
 )
 from intelligence.runtime.momo_runtime import GATE_AUTHORITY, Risk, Task, TaskStatus
 

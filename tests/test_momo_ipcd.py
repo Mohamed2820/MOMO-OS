@@ -1,21 +1,20 @@
 import json
 import os
 import socket
+import struct
 import subprocess
 import sys
-import struct
 import tempfile
 import threading
 import unittest
 from pathlib import Path
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "board/momo/rootfs-overlay/usr/lib/momo"))
 
-from intelligence.security.ipc_protocol import encode_request
-from intelligence.security.linux_peercred import PeerCredentialError
-from momo_ipcd import RequestReplayGuard, handle_connection, prepare_socket_path
+from momo_ipcd import RequestReplayGuard, handle_connection, prepare_socket_path  # noqa: E402
+
+from intelligence.security.ipc_protocol import encode_request  # noqa: E402
 
 
 class IPCServiceTests(unittest.TestCase):

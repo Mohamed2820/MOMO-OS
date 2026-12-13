@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import socket
 import struct
-from dataclasses import dataclass
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 
 class PeerCredentialError(PermissionError):

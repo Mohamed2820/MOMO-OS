@@ -2,8 +2,13 @@ import unittest
 
 from intelligence.runtime.momo_runtime import Risk
 from intelligence.runtime.orchestrator import (
-    AgentRegistry, AgentSpec, Plan, PlanStep, PlanValidationError,
-    PlanValidator, ready_steps,
+    AgentRegistry,
+    AgentSpec,
+    Plan,
+    PlanStep,
+    PlanValidationError,
+    PlanValidator,
+    ready_steps,
 )
 
 

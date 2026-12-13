@@ -5,7 +5,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 from intelligence.runtime.device_inventory import (
-    CapabilityStatus, DeviceInventory, DeviceProfileError,
+    CapabilityStatus,
+    DeviceInventory,
+    DeviceProfileError,
 )
 
 

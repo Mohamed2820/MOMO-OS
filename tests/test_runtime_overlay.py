@@ -10,7 +10,6 @@ from intelligence.execution.step_journal import StepExecutionJournal, StepExecut
 from intelligence.runtime.momo_runtime import Risk
 from intelligence.runtime.task_store import TaskStore
 
-
 ROOT = Path(__file__).resolve().parents[1]
 OVERLAY = ROOT / "board/momo/rootfs-overlay"
 RUNTIME_SOURCE = ROOT / "intelligence/runtime"

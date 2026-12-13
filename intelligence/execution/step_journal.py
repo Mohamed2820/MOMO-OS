@@ -320,7 +320,7 @@ class StepExecutionJournal:
         keys = []
         for step_id, risk in entries:
             key = hashlib.sha256(
-                f"{task_id}:{plan_sha256}:{step_id}".encode("utf-8")
+                f"{task_id}:{plan_sha256}:{step_id}".encode()
             ).hexdigest()
             connection.execute(
                 """

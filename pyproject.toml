@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "momo-os"
+version = "0.1.0"
+description = "MOMO OS — AI-native, device-adaptive mobile computing platform (runtime core)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary — see docs/LICENSING.md" }
+dependencies = ["jsonschema>=4.22,<5"]
+
+[tool.setuptools]
+packages = ["intelligence", "intelligence.runtime", "intelligence.execution", "intelligence.security", "intelligence.autonomy", "intelligence.providers", "platform_adapters"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ""
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+extend-exclude = ["board/momo/rootfs-overlay/usr/lib/momo/intelligence", "board/momo/rootfs-overlay/usr/bin"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["intelligence", "platform_adapters"]

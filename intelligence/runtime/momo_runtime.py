@@ -5,12 +5,11 @@ or ambient device authority. It models task state and permission decisions only.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Iterable
 from uuid import uuid4
-
 
 # Capability sentinel: only ExecutionGate may pass this to the low-level state
 # primitives that start execution. It is a guard against accidental and

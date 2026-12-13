@@ -8,16 +8,24 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
+from intelligence.execution.step_journal import (
+    StepExecution,
+    StepExecutionEvent,
+    StepExecutionJournal,
+    StepExecutionStatus,
+)
+
 from .momo_runtime import (
-    Approval, AuthorizationDecision, Risk, Task, TaskStatus, ToolRequest,
+    Approval,
+    AuthorizationDecision,
+    Risk,
+    Task,
+    TaskStatus,
+    ToolRequest,
 )
 from .orchestrator import AgentRegistry, Plan, PlanStep, PlanValidator, ready_steps
 from .persistent_permission_broker import PersistentPermissionBroker
 from .task_store import TaskStore
-from intelligence.execution.step_journal import (
-    StepExecution, StepExecutionEvent, StepExecutionJournal, StepExecutionStatus,
-)
-
 
 _RISK_LEVEL = {Risk.R0: 0, Risk.R1: 1, Risk.R2: 2, Risk.R3: 3, Risk.R4: 4}
 

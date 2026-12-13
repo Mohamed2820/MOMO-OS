@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import os
 import sqlite3
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
-from typing import Iterable
 
 from .momo_runtime import GATE_AUTHORITY, Risk, Task, TaskEvent, TaskStatus
 

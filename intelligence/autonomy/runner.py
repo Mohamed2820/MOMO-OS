@@ -4,20 +4,20 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
 import urllib.error
 import urllib.request
+from pathlib import Path, PurePosixPath
 
 from intelligence.autonomy.policy import WorkerError, _allowed
-from intelligence.autonomy.task_assignment import parse_task_issue, validate_task_response
+from intelligence.autonomy.task_assignment import parse_task_issue
+
 
 def _run_git(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["git", *args], check=check, text=True, stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE, timeout=30,
+        ["git", *args], check=check, text=True, capture_output=True, timeout=30,
     )
 
 

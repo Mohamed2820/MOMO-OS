@@ -20,7 +20,10 @@ from intelligence.execution.step_journal import StepExecutionStatus
 from intelligence.runtime.approval_store import ApprovalDenied, ApprovalStore
 from intelligence.runtime.execution_gate import AuthorizationDenied, ExecutionGate
 from intelligence.runtime.momo_runtime import (
-    Approval, CapabilityGrant, Risk, TaskStatus,
+    Approval,
+    CapabilityGrant,
+    Risk,
+    TaskStatus,
 )
 from intelligence.runtime.orchestrator import AgentRegistry, AgentSpec, Plan, PlanStep
 from intelligence.runtime.task_coordinator import TaskCoordinator

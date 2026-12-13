@@ -11,6 +11,19 @@ Read the vision, architecture, security model, upstream policy, licensing policy
 5. Never commit credentials, signing keys, private user data, or vendor blobs without a license review.
 6. Open a pull request with risks, compatibility notes, and evidence.
 
+## Local checks
+Run these before opening a pull request; CI runs the same commands.
+
+```bash
+python3 -m pip install -r requirements-dev.txt ruff
+python3 -m ruff check .              # lint
+python3 tools/sync_overlay.py --check # Buildroot mirror must match intelligence/
+python3 -m unittest discover -s tests -v
+```
+
+After changing anything under `intelligence/`, refresh the image copy with
+`python3 tools/sync_overlay.py --write` instead of copying files by hand.
+
 ## Code standards
 - Prefer typed interfaces and explicit error handling.
 - Validate untrusted inputs.
