@@ -193,6 +193,11 @@ def load_seccomp(denied: tuple[str, ...]) -> bool:
     library = ctypes.util.find_library("seccomp")
     if not library:
         return False
+    # A filter can only be installed without CAP_SYS_ADMIN when no_new_privs is
+    # set, and inside the sandbox this process deliberately has no capabilities.
+    libc = ctypes.CDLL("libc.so.6", use_errno=True)
+    if libc.prctl(38, 1, 0, 0, 0) != 0:  # PR_SET_NO_NEW_PRIVS
+        return False
     lib = ctypes.CDLL(library, use_errno=True)
     lib.seccomp_init.restype = ctypes.POINTER(_ScmpFilter)
     lib.seccomp_init.argtypes = [ctypes.c_uint32]

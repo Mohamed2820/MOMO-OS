@@ -32,7 +32,7 @@ Traceback (most recent call last):
 AssertionError: 'escapes the workspace' not found in 'seccomp filter could not be installed'
 
 ----------------------------------------------------------------------
-Ran 14 tests in 7.728s
+Ran 14 tests in 7.424s
 
 FAILED (failures=2)
 ...............
