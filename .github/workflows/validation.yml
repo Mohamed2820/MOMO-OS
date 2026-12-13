@@ -2,7 +2,7 @@ name: Repository validation
 
 on:
   push:
-    branches: ["main", "foundation/**", "refactor/**", "feat/**"]
+    branches: ["main", "foundation/**", "refactor/**"]
   pull_request:
   workflow_dispatch:
 
@@ -81,6 +81,13 @@ jobs:
           ulimit -u 512 || true
           ulimit -v 4194304 || true
           timeout --signal=KILL 300 python3 tests/adversarial/sandbox_self_test.py --json-out "$RUNNER_TEMP/momo-exec-selftest.json"
+      - name: Run the execution path integration tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -u 512 || true
+          ulimit -v 4194304 || true
+          timeout --signal=KILL 300 python3 -m unittest discover -s tests -p 'test_execution_path.py' -v
       - name: Show the self-test result
         if: always()
         shell: bash
