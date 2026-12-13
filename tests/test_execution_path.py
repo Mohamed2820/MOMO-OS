@@ -147,6 +147,43 @@ SANDBOX_READY, SANDBOX_DETAIL = available()
 # missing sandbox is a failure, so a security test can never be quietly absent.
 ALLOW_SKIP = os.environ.get("MOMO_ALLOW_SKIP") == "1"
 
+_WORKER_PROBE: tuple[bool, str] | None = None
+
+
+def worker_available() -> tuple[bool, str]:
+    """Run the real worker once and report whether this job can exercise it.
+
+    A host can hand out a user namespace and still hide this process's own
+    namespace links from the worker, so the probe is the worker itself rather
+    than a guess about the host.
+    """
+    global _WORKER_PROBE
+    if _WORKER_PROBE is not None:
+        return _WORKER_PROBE
+    try:
+        supervisor = Supervisor()
+        decision = plan_execution(default_registry(), request("sys.info"), open_policy())
+        if not decision.allowed or decision.plan is None:
+            _WORKER_PROBE = (False, f"the policy refused the probe: {decision.code}")
+            return _WORKER_PROBE
+        profile = profile_for(decision.plan.sandbox_profile)
+        argv = worker_command(decision.plan, profile, probe_capabilities(),
+                              supervisor_namespaces=supervisor.namespaces)
+        argv[0] = str(WORKER)
+        result = supervisor.run(argv)
+        for line in reversed(result.stdout.splitlines()):
+            if line.startswith("{"):
+                payload = json.loads(line)
+                if payload.get("ok"):
+                    _WORKER_PROBE = (True, "the worker ran inside the sandbox")
+                else:
+                    _WORKER_PROBE = (False, f"the worker refused: {payload.get('error')}")
+                return _WORKER_PROBE
+        _WORKER_PROBE = (False, f"the worker printed no result: stdout={result.stdout!r} stderr={result.stderr!r}")
+    except Exception as exc:  # noqa: BLE001
+        _WORKER_PROBE = (False, f"the probe raised {exc!r}")
+    return _WORKER_PROBE
+
 
 class ContractTests(unittest.TestCase):
     """The policy stays closed and approval binds the exact arguments."""
@@ -220,11 +257,16 @@ class WorkerPathTests(unittest.TestCase):
     def require_sandbox(self) -> None:
         """Skip loudly where skipping is allowed; fail everywhere else."""
         if SANDBOX_READY:
-            return
+            ready, detail = worker_available()
+            if ready:
+                return
+            reason = f"{SANDBOX_DETAIL}; {detail}"
+        else:
+            reason = SANDBOX_DETAIL
         if ALLOW_SKIP:
-            print(f"SKIPPED (allowed in this job): {type(self).__name__}: {SANDBOX_DETAIL}", flush=True)
-            self.skipTest(f"allowed in this job only: {SANDBOX_DETAIL}")
-        self.fail(f"this job requires the sandbox: {SANDBOX_DETAIL}")
+            print(f"SKIPPED (allowed in this job): {type(self).__name__}: {reason}", flush=True)
+            self.skipTest(f"allowed in this job only: {reason}")
+        self.fail(f"this job requires the sandbox: {reason}")
 
     def setUp(self) -> None:
         self.require_sandbox()
