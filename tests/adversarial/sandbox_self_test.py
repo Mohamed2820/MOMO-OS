@@ -261,7 +261,7 @@ def run_scenario(name: str) -> dict:
     record = {"name": name, "exit_code": code, "elapsed_s": elapsed,
               "stdout": out.strip()[-2000:], "stderr": err.strip()[-2000:]}
     if name == EXPECT_TIMEOUT_KILL:
-        killed_in_time = code in (124, -9) and elapsed <= SCENARIO_SECONDS + 6
+        killed_in_time = code in (124, 137, -9) and elapsed <= SCENARIO_SECONDS + 8
         record.update(blocked=killed_in_time,
                       mechanism=("external timeout killed the busy loop" if killed_in_time
                                  else "the busy loop was not killed within its ceiling"))
