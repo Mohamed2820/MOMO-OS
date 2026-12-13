@@ -83,9 +83,11 @@ class Supervisor:
     @staticmethod
     def _own_inodes() -> dict[str, int]:
         """Record this supervisor's namespaces before anything is unshared."""
+        pairs = (("user", "user"), ("pid", "pid"), ("mnt", "mount"),
+                 ("ipc", "ipc"), ("uts", "uts"), ("net", "net"))
         return {
-            entry: os.stat(f"/proc/self/ns/{entry}").st_ino
-            for entry in ("user", "pid", "mount", "ipc", "uts", "net")
+            profile_name: os.stat(f"/proc/self/ns/{kernel_name}").st_ino
+            for kernel_name, profile_name in pairs
         }
 
     def _namespaces(self) -> list[str]:
