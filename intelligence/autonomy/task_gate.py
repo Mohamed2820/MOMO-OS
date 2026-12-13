@@ -10,9 +10,10 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 from intelligence.autonomy.policy import WorkerError, _allowed
 
@@ -91,8 +92,10 @@ def plan_comment(plan: dict[str, Any]) -> str:
     lines += [f"- {key}: {value}" for key, value in plan["limits"].items()]
     lines += [
         "",
-        f"Approve by commenting `{APPROVAL_WORDS[0]} {plan['digest']}` "
-        f"or by adding the `{APPROVAL_LABEL}` label after reading this plan.",
+        (
+            f"Approve by commenting `{APPROVAL_WORDS[0]} {plan['digest']}` "
+            f"or by adding the `{APPROVAL_LABEL}` label after reading this plan."
+        ),
     ]
     return "\n".join(lines)
 
@@ -106,7 +109,7 @@ def _as_time(value: Any) -> datetime:
     except ValueError as exc:
         raise WorkerError("An approval timestamp is malformed") from exc
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
+        moment = moment.replace(tzinfo=UTC)
     return moment
 
 
@@ -230,7 +233,7 @@ class TaskJournal:
             raise WorkerError("A journal entry needs a step name")
         entry = {
             "step": step,
-            "at": datetime.now(timezone.utc).isoformat(),
+            "at": datetime.now(UTC).isoformat(),
             "prev": self._last,
             **fields,
         }
