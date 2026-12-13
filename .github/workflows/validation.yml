@@ -77,7 +77,23 @@ jobs:
           timeout --signal=KILL 300 python3 tests/adversarial/sandbox_self_test.py --json-out "$RUNNER_TEMP/momo-exec-selftest.json"
       - name: Show the self-test result
         if: always()
-        run: cat "$RUNNER_TEMP/momo-exec-selftest.json" || true
+        shell: bash
+        run: |
+          set -uo pipefail
+          json="$RUNNER_TEMP/momo-exec-selftest.json"
+          if [ ! -f "$json" ]; then echo "no self-test result file"; exit 0; fi
+          cat "$json"
+          python3 - "$json" <<'PY'
+          import json, sys
+          doc = json.load(open(sys.argv[1]))
+          print("userns:", doc.get("userns"))
+          for item in doc.get("scenarios", []):
+              stderr = (item.get("stderr") or "").strip().replace("\n", " | ")
+              print("scenario:", item.get("name"), "blocked:", item.get("blocked"))
+              print("  mechanism:", item.get("mechanism"))
+              print("  exit:", item.get("exit_code"), "elapsed:", item.get("elapsed_s"))
+              print("  stderr:", stderr[:900])
+          PY
       - name: Upload the self-test artifact
         if: always()
         uses: actions/upload-artifact@v4
