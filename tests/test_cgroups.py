@@ -29,6 +29,7 @@ from intelligence.execution.sandbox import (
 
 BACKEND, DETAIL = detect()
 ALLOW_SKIP = os.environ.get("MOMO_ALLOW_SKIP") == "1"
+print(f"cgroup backend: {BACKEND.kind if BACKEND else None} ({DETAIL})", flush=True)
 
 
 FULL = Capabilities(user_namespaces=True, cgroup_v2=True, seccomp=True, landlock=True)
@@ -114,7 +115,7 @@ class EnforcementTests(unittest.TestCase):
         runner = self.require_backend()
         script = "data = bytearray(256 * 1024 * 1024); print('allocated', len(data))"
         result = runner.run([sys.executable, "-c", script], timeout=60)
-        self.assertNotIn("allocated", result.stdout)
+        self.assertNotIn("allocated", result.stdout, f"backend={runner.backend.kind}: {runner.backend.detail}")
         self.assertNotEqual(result.returncode, 0)
 
     def test_the_process_limit_refuses_extra_children(self) -> None:
@@ -228,7 +229,7 @@ class LaunchCompositionTests(unittest.TestCase):
             backend=prepared.backend,
         )
         result = launch_run(prepared, timeout=60)
-        self.assertNotIn("allocated", result.stdout)
+        self.assertNotIn("allocated", result.stdout, f"backend={prepared.backend.kind}: {prepared.backend.detail}")
         self.assertNotEqual(result.returncode, 0)
 
 
