@@ -11,7 +11,7 @@ import hashlib
 import json
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -108,7 +108,7 @@ def _as_time(value: Any) -> datetime:
     except ValueError as exc:
         raise WorkerError("An approval timestamp is malformed") from exc
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=UTC)
+        moment = moment.replace(tzinfo=timezone.utc)
     return moment
 
 
@@ -210,7 +210,7 @@ class TaskJournal:
             raise WorkerError("A journal entry needs a step name")
         entry = {
             "step": step,
-            "at": datetime.now(UTC).isoformat(),
+            "at": datetime.now(timezone.utc).isoformat(),
             "prev": self._last,
             **fields,
         }

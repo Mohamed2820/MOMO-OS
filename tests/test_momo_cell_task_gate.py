@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from intelligence.autonomy.policy import WorkerError
@@ -19,7 +19,7 @@ from intelligence.autonomy.task_gate import (
 )
 
 OWNER = "Mohamed2820"
-PLAN_TIME = datetime(2026, 12, 14, 0, 0, tzinfo=UTC)
+PLAN_TIME = datetime(2026, 12, 14, 0, 0, tzinfo=timezone.utc)
 
 
 def task(**overrides):

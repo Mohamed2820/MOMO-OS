@@ -9,7 +9,7 @@ import subprocess
 import sys
 import urllib.error
 import urllib.request
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -315,7 +315,7 @@ def _comment_time(comment: dict) -> datetime:
         moment = datetime.fromisoformat(value)
     except ValueError as exc:
         raise WorkerError("The plan comment timestamp is malformed.") from exc
-    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
 def _open_gated_task(
