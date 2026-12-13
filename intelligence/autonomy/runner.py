@@ -403,6 +403,11 @@ def run(root: Path) -> int:
 
     proposal = _request_patch(context, brief, task, api_key, root=root)
     if proposal["status"] == "blocked":
+        journal.record(
+            "cycle blocked",
+            task_id=task["task_id"],
+            reason=str(proposal.get("summary", "No safe task available"))[:500],
+        )
         print(json.dumps({
             "status": "blocked", "task_id": task["task_id"],
             "model": str(proposal.get("served_model", MODEL))[:160],
@@ -414,6 +419,7 @@ def run(root: Path) -> int:
     patch = proposal.get("patch")
     reviewer = review_patch(task, patch, proposal.get("served_model", MODEL), api_key, API_URL)
     patch, changed_files = apply_candidate(proposal)
+    journal.record("patch applied", files=changed_files)
     verification = run_fixed_tests(root)
     repair_lesson = ""
     if not verification["passed"]:
@@ -432,8 +438,10 @@ def run(root: Path) -> int:
         patch = proposal.get("patch")
         reviewer = review_patch(task, patch, proposal.get("served_model", MODEL), api_key, API_URL)
         patch, changed_files = apply_candidate(proposal)
+        journal.record("patch applied after repair", files=changed_files)
         verification = run_fixed_tests(root)
         if not verification["passed"]:
+            journal.record("verification failed", files=changed_files)
             _run_git("restore", "--", *changed_files)
             raise WorkerError("Fixed tests still fail after the single permitted repair attempt")
 
@@ -448,6 +456,11 @@ def run(root: Path) -> int:
     evaluation_score = score_run(
         required_tools, proposal.get("tools_used", []), True, True, True,
         1 if repair_lesson else 0,
+    )
+    journal.record(
+        "verification passed",
+        files=changed_files,
+        reviewer_model=str(reviewer.get("served_model")),
     )
     append_memory(root, {
         "task_id": task["task_id"], "title": task["title"],
