@@ -11,7 +11,11 @@ permissions:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    # Pinned on purpose: ubuntu-latest moved to 26.04, whose apt sources include
+    # packages.microsoft.com/ubuntu/26.04/prod, which answers 403 and fails the
+    # libseccomp install. The pin keeps the environment predictable; it does not
+    # hide the mirror problem.
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out source
         uses: actions/checkout@v4
