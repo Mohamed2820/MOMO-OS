@@ -4,12 +4,12 @@ from __future__ import annotations
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from intelligence.autonomy.policy import WorkerError
 from intelligence.autonomy.plan_publish import (
     _comment_time,
     approval_state,
     publish_plan,
 )
+from intelligence.autonomy.policy import WorkerError
 from intelligence.autonomy.task_gate import plan_comment, plan_for_task
 
 OWNER = "Mohamed2820"
