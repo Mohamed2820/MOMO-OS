@@ -16,7 +16,6 @@ from typing import Any
 from intelligence.autonomy.policy import WorkerError, _allowed
 from intelligence.autonomy.providers import load_model_settings
 from intelligence.autonomy.task_assignment import parse_task_issue
-
 from intelligence.autonomy.task_gate import PLAN_MARKER, open_task, plan_for_task
 
 
