@@ -320,29 +320,28 @@ class PersistentPermissionBroker:
                     self._audit(connection, request, False, reason, existing["grant_id"], at)
                     connection.commit()
                     return AuthorizationDecision(False, reason)
-                if existing["state"] == "released":
-                    reason = "Reservation was released and cannot be reused"
-                    self._audit(connection, request, False, reason, existing["grant_id"], at)
+                if existing["state"] == "reserved":
+                    if datetime.fromisoformat(existing["expires_at"]) <= at:
+                        connection.execute(
+                            "UPDATE grant_reservations SET state = 'released' "
+                            "WHERE reservation_id = ?",
+                            (reservation_id,),
+                        )
+                        connection.execute(
+                            "UPDATE capability_grants SET uses = uses - 1 "
+                            "WHERE grant_id = ? AND uses > 0",
+                            (existing["grant_id"],),
+                        )
+                        reason = "Reservation expired before the step started"
+                        self._audit(connection, request, False, reason, existing["grant_id"], at)
+                        connection.commit()
+                        return AuthorizationDecision(False, reason)
+                    reason = "Existing reservation is still open for this step"
+                    self._audit(connection, request, True, reason, existing["grant_id"], at)
                     connection.commit()
-                    return AuthorizationDecision(False, reason)
-                if datetime.fromisoformat(existing["expires_at"]) <= at:
-                    connection.execute(
-                        "UPDATE grant_reservations SET state = 'released' WHERE reservation_id = ?",
-                        (reservation_id,),
-                    )
-                    connection.execute(
-                        "UPDATE capability_grants SET uses = uses - 1 "
-                        "WHERE grant_id = ? AND uses > 0",
-                        (existing["grant_id"],),
-                    )
-                    reason = "Reservation expired before the step started"
-                    self._audit(connection, request, False, reason, existing["grant_id"], at)
-                    connection.commit()
-                    return AuthorizationDecision(False, reason)
-                reason = "Existing reservation is still open for this step"
-                self._audit(connection, request, True, reason, existing["grant_id"], at)
-                connection.commit()
-                return AuthorizationDecision(True, reason, existing["grant_id"])
+                    return AuthorizationDecision(True, reason, existing["grant_id"])
+                # A released reservation holds no use, so it is armed again below:
+                # the grant selection decides whether the broker can back it.
 
             rows = connection.execute(
                 """
@@ -377,6 +376,11 @@ class PersistentPermissionBroker:
                         reservation_id, grant_id, subject, action, resource, risk,
                         reserved_at, expires_at, state
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'reserved')
+                    ON CONFLICT(reservation_id) DO UPDATE SET
+                        grant_id = excluded.grant_id,
+                        reserved_at = excluded.reserved_at,
+                        expires_at = excluded.expires_at,
+                        state = 'reserved'
                     """,
                     (
                         reservation_id, row["grant_id"], *fields,
