@@ -9,52 +9,24 @@ import hashlib
 import hmac
 import json
 import sqlite3
-from dataclasses import dataclass
 from datetime import datetime, timezone
-from enum import Enum
 from pathlib import Path
 
+from intelligence.execution.step_journal_models import (
+    StepExecution,
+    StepExecutionEvent,
+    StepExecutionNotFoundError,
+    StepExecutionStatus,
+)
 from intelligence.runtime.momo_runtime import GATE_AUTHORITY, Risk
 
-
-class StepExecutionStatus(str, Enum):
-    READY = "ready"
-    RUNNING = "running"
-    SUCCEEDED = "succeeded"
-    FAILED = "failed"
-    NEEDS_REVIEW = "needs_review"
-    CANCELLED = "cancelled"
-
-
-@dataclass(frozen=True)
-class StepExecution:
-    task_id: str
-    step_id: str
-    risk: Risk
-    status: StepExecutionStatus
-    attempt: int
-    retry_limit: int
-    idempotency_key: str
-    cancel_requested: bool
-    last_error: str | None
-    result_sha256: str | None
-    created_at: str
-    updated_at: str
-
-
-@dataclass(frozen=True)
-class StepExecutionEvent:
-    event_id: int
-    task_id: str
-    step_id: str
-    at: str
-    previous: str | None
-    current: str
-    reason: str
-
-
-class StepExecutionNotFoundError(KeyError):
-    """Raised when a task step has no execution record."""
+__all__ = [
+    "StepExecution",
+    "StepExecutionEvent",
+    "StepExecutionJournal",
+    "StepExecutionNotFoundError",
+    "StepExecutionStatus",
+]
 
 
 class StepExecutionJournal:
