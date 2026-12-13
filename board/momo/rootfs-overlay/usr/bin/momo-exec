@@ -190,11 +190,15 @@ class _ScmpFilter(ctypes.Structure):
 
 SECCOMP_ERROR = ""
 
+# Resolved once at import, before the resource limits are applied: after that,
+# find_library cannot fork the helpers it uses and would report "not installed".
+SECCOMP_LIBRARY = ctypes.util.find_library("seccomp")
+
 
 def load_seccomp(denied: tuple[str, ...]) -> bool:
     """Install a deny-list seccomp filter. Returns False when libseccomp is absent."""
     global SECCOMP_ERROR
-    library = ctypes.util.find_library("seccomp")
+    library = SECCOMP_LIBRARY or ctypes.util.find_library("seccomp")
     if not library:
         SECCOMP_ERROR = "libseccomp is not installed"
         return False

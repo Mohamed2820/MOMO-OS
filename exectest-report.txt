@@ -8,33 +8,15 @@ test_a_planned_operation_carries_its_digest_and_budget (test_execution_path.Cont
 test_a_risky_operation_needs_an_approval_digest (test_execution_path.ContractTests.test_a_risky_operation_needs_an_approval_digest) ... ok
 test_execution_is_disabled_by_default (test_execution_path.ContractTests.test_execution_is_disabled_by_default) ... ok
 test_unknown_profile_is_refused (test_execution_path.ContractTests.test_unknown_profile_is_refused) ... ok
-test_a_planned_operation_runs_and_returns_a_result (test_execution_path.WorkerPathTests.test_a_planned_operation_runs_and_returns_a_result) ... FAIL
+test_a_planned_operation_runs_and_returns_a_result (test_execution_path.WorkerPathTests.test_a_planned_operation_runs_and_returns_a_result) ... ok
 test_the_planner_refuses_an_absolute_path (test_execution_path.WorkerPathTests.test_the_planner_refuses_an_absolute_path) ... ok
-test_the_worker_refuses_a_path_outside_the_workspace (test_execution_path.WorkerPathTests.test_the_worker_refuses_a_path_outside_the_workspace) ... FAIL
+test_the_worker_refuses_a_path_outside_the_workspace (test_execution_path.WorkerPathTests.test_the_worker_refuses_a_path_outside_the_workspace) ... ok
 test_the_worker_refuses_without_supervisor_evidence (test_execution_path.WorkerPathTests.test_the_worker_refuses_without_supervisor_evidence) ... ok
 
-======================================================================
-FAIL: test_a_planned_operation_runs_and_returns_a_result (test_execution_path.WorkerPathTests.test_a_planned_operation_runs_and_returns_a_result)
 ----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 216, in test_a_planned_operation_runs_and_returns_a_result
-    self.assertTrue(payload.get("ok"), payload)
-    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: False is not true : {'ok': False, 'refused': True, 'error': 'seccomp filter could not be installed: libseccomp is not installed'}
+Ran 14 tests in 7.445s
 
-======================================================================
-FAIL: test_the_worker_refuses_a_path_outside_the_workspace (test_execution_path.WorkerPathTests.test_the_worker_refuses_a_path_outside_the_workspace)
-----------------------------------------------------------------------
-Traceback (most recent call last):
-  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 240, in test_the_worker_refuses_a_path_outside_the_workspace
-    self.assertIn("escapes the workspace", payload.get("error", ""))
-    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: 'escapes the workspace' not found in 'seccomp filter could not be installed: libseccomp is not installed'
-
-----------------------------------------------------------------------
-Ran 14 tests in 7.406s
-
-FAILED (failures=2)
+OK
 ...............
 ----------------------------------------------------------------------
 Ran 15 tests in 0.001s
