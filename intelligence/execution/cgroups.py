@@ -23,6 +23,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -239,15 +240,36 @@ class CgroupRunner:
                 self._write_checked(swap, "0")
             self._write_checked(group / "pids.max", str(self.limits.pids_max))
             procs = group / "cgroup.procs"
+            # preexec_fn runs in the child, where a failure surfaces only as a
+            # bare SubprocessError in the parent. The child leaves its reason in
+            # a file so the refusal can say what actually went wrong.
+            reason = Path(tempfile.gettempdir()) / f"momo-move-{os.getpid()}.err"
 
             def move_child() -> None:
-                with procs.open("w", encoding="utf-8") as handle:
-                    handle.write(str(os.getpid()))
+                try:
+                    with procs.open("w", encoding="utf-8") as handle:
+                        handle.write(str(os.getpid()))
+                except OSError as error:
+                    try:
+                        reason.write_text(str(error), encoding="utf-8")
+                    except OSError:
+                        pass
+                    raise
 
-            return subprocess.run(  # noqa: S603 - argv is a fixed helper plus typed arguments
-                argv, capture_output=True, text=True, timeout=timeout,
-                cwd=cwd, env=env, preexec_fn=move_child,
-            )
+            try:
+                return subprocess.run(  # noqa: S603 - fixed helper plus typed arguments
+                    argv, capture_output=True, text=True, timeout=timeout,
+                    cwd=cwd, env=env, preexec_fn=move_child,
+                )
+            except subprocess.SubprocessError as error:
+                detail = ""
+                try:
+                    detail = reason.read_text(encoding="utf-8").strip()
+                except OSError:
+                    pass
+                raise CgroupUnavailable(
+                    f"cannot move the worker into {group.name}: {detail or error}"
+                ) from error
         finally:
             try:
                 group.rmdir()
