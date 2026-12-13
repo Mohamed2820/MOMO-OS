@@ -242,16 +242,16 @@ def run_scenario(name: str) -> dict:
         "    run()\n" % (name, name)
     )
     command = [
-        "timeout", "-s", "KILL", str(SCENARIO_SECONDS + 2),
         "unshare", f"--map-users={uid},{uid},1", f"--map-groups={gid},{gid},1",
         "--user", "--propagation", "unchanged",
-        "--mount", "--pid", "--net", "--ipc", "--uts", "--fork",
-        "--", sys.executable, "-c", source,
+        "--mount", "--pid", "--net", "--ipc", "--uts", "--fork", "--kill-child",
+        "--", "timeout", "-s", "KILL", str(SCENARIO_SECONDS + 2),
+        sys.executable, "-c", source,
     ]
     started = time.time()
     try:
         done = subprocess.run(command, capture_output=True, text=True,
-                              timeout=SCENARIO_SECONDS + 15)
+                              timeout=SCENARIO_SECONDS + 25)
         code, out, err = done.returncode, done.stdout, done.stderr
     except subprocess.TimeoutExpired as exc:
         code = 124
