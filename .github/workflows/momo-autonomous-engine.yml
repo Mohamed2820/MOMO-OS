@@ -145,9 +145,18 @@ jobs:
           git config user.name "momo-cell[bot]"
           git config user.email "momo-cell[bot]@users.noreply.github.com"
           if [[ -f .momo-cell/memory/engineering.jsonl ]]; then git add -- .momo-cell/memory/engineering.jsonl; fi
+          if [[ -f .momo-cell/memory/journal.jsonl ]]; then git add -- .momo-cell/memory/journal.jsonl; fi
           git diff --name-only -z | git add --pathspec-from-file=- --pathspec-file-nul
           git commit -m "feat(autonomy): apply verified MOMO CELL task patch"
           git push origin "HEAD:$BRANCH"
+
+      - name: Upload the task journal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: momo-cell-journal
+          path: .momo-cell/memory/journal.jsonl
+          if-no-files-found: warn
 
       - name: Open a review pull request against main
         env:
