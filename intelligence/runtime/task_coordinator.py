@@ -285,6 +285,40 @@ class TaskCoordinator:
         )
         return self.permissions.authorize(request, approval=None, now=now)
 
+    def reserve_step(
+        self,
+        task_id: str,
+        plan: Plan,
+        step_id: str,
+        reservation_id: str,
+        now: datetime | None = None,
+    ) -> AuthorizationDecision:
+        """Reserve one LOW-risk grant use for a step without starting it.
+
+        The gate commits the reservation when the step really starts and releases
+        it when the start fails, so a failure no longer spends the grant.
+        """
+        task = self.tasks.get_task(task_id)
+        if task.status not in {
+            TaskStatus.PLANNED, TaskStatus.AWAITING_APPROVAL, TaskStatus.EXECUTING
+        }:
+            return AuthorizationDecision(False, f"Task is not authorizable: {task.status.value}")
+        self._validate_task_plan(task, plan)
+        step = next((item for item in plan.steps if item.step_id == step_id), None)
+        if step is None:
+            return AuthorizationDecision(False, "Step is not part of the validated plan")
+        if step.risk in {Risk.R3, Risk.R4}:
+            return AuthorizationDecision(
+                False, "R3/R4 steps require ExecutionGate with an issued approval token"
+            )
+        request = ToolRequest(
+            subject=step.agent_role,
+            action=step.domain,
+            resource=task_id,
+            risk=step.risk,
+        )
+        return self.permissions.reserve(request, reservation_id, now=now)
+
     def _validate_task_plan(self, task: Task, plan: Plan) -> None:
         self.validator.validate(plan)
         if task.goal != plan.goal.strip():
