@@ -82,6 +82,60 @@ Every operation must have:
 
 Reject unknown fields, path traversal, symlink escapes, device paths, executable selection and arbitrary shell fragments. Resolve file access against an opened directory descriptor and enforce containment at the OS boundary, not only with string-prefix checks.
 
+
+## 5a. Typed operation catalog (implemented)
+
+`intelligence/execution/operations.py` is the first piece of the typed operation
+model. It holds `OperationSpec` (id, version, risk, capabilities, strict input
+schema, timeout, memory and process budget, network policy, sandbox profile) and
+`OperationRegistry`, which validates and canonicalises a call and returns an
+`OperationCall` with a stable digest. Unknown operations, unknown arguments,
+absolute paths, `.`/`..` segments, backslashes, control characters and oversized
+values are refused before anything reaches a worker.
+
+Nothing in the catalog executes. The executor that consumes it must still be
+built behind the isolation profile in section 4, and `tool_execution` stays
+disabled until the adversarial matrix in section 7 passes.
+
+### Version policy
+
+The catalog and every runtime module must run on the interpreter the image
+actually ships, not on the newest interpreter available. Buildroot 2026.08.1
+provides the image's Python and libseccomp; the readiness probe in the image
+workflow is the evidence for the exact version, and `pyproject.toml` keeps
+`requires-python >= 3.10` so the host CI and the image agree. If a newer
+interpreter or sandbox primitive (cgroup v2 delegation, seccomp user
+notification, Landlock) is available in that image, adopting it is a separate
+change with its own probe and evidence; none of them is assumed today.
+
+
+## 5b. Executor request contract (implemented)
+
+`intelligence/execution/executor_contract.py` defines what the runtime may ask a
+worker to do and what the host answers before anything is launched.
+
+- `ExecutionRequest`: request, task and step identifiers (bounded and pattern
+  checked), the operation id, its arguments, an optional approval digest and a
+  timezone-aware timestamp. Malformed identifiers, non-object arguments, a
+  digest that is not lowercase sha256 and a naive timestamp are refused at
+  construction.
+- `plan_execution(registry, request, policy)` returns an `ExecutionDecision`.
+  Refusal is the default: `ExecutorPolicy.enabled` is `False`, so every request
+  is answered `executor_disabled` before the operation is even looked up.
+- Refusal codes are stable strings: `executor_disabled`, `unknown_operation`,
+  `invalid_arguments`, `approval_required`, `approval_mismatch`,
+  `sandbox_profile_unavailable`.
+- A successful decision is a *plan*, not an execution: operation id, version,
+  risk, sandbox profile, canonical arguments, digest, idempotency key, timeout,
+  memory and process budget and network policy. `decision_json` renders it for
+  the audit chain.
+- An R3/R4 operation requires an approval digest that equals the digest of the
+  canonical arguments, so an approval cannot be moved to different arguments.
+
+The worker that consumes a plan, and the supervisor that owns its lifecycle, are
+still to be written. Until they exist and the adversarial matrix passes, the
+runtime keeps reporting `tool_execution: disabled`.
+
 ## 6. Reliability and recovery
 
 - Persist dispatch intent before launching a worker.
@@ -109,6 +163,40 @@ Reject unknown fields, path traversal, symlink escapes, device paths, executable
 | Missing namespace/cgroup/LSM support | Operation refused; no weaker fallback |
 | Corrupt plan or event chain | Authorization/dispatch refused |
 | Reuse or mismatch approval token | Refused without dispatch |
+
+
+## 7a. Adversarial matrix status (2026-12-13)
+
+`intelligence/execution/sandbox.py` implements the profiles and the capability
+probe. Enforcement is split into two layers, and only the first is implemented:
+
+| Scenario | Enforced today | Where |
+|---|---|---|
+| Path traversal, absolute path, `..`, backslash, control characters | Yes, refused before dispatch | `operations.validate_arguments` |
+| Unknown operation or extra argument | Yes | `operations` / `executor_contract` |
+| Approval moved to different arguments | Yes, digest must match | `executor_contract.plan_execution` |
+| Run without a required isolation mechanism | Yes, `SandboxUnavailable`; no weaker fallback | `sandbox.require_profile` |
+| Operation that wants network | Yes, refused | `sandbox.worker_command` |
+| Read `/etc/passwd`, write outside the workspace, fork bomb, open a socket, raise privileges, escape the timeout | **No - kernel layer not implemented** | needs the worker and its seccomp/cgroup/namespace enforcement |
+
+The worker now exists: `board/momo/rootfs-overlay/usr/bin/momo-exec` consumes the
+argv `worker_command` builds. It refuses to start as root, without libseccomp, or
+outside any namespace the profile names; it applies RLIMIT_AS/NPROC/NOFILE/CPU/CORE
+from the plan, installs a deny-list seccomp filter, enforces the deadline with
+SIGALRM, and resolves every path inside the workspace without following symlinks
+out of it. The operation surface is exactly `fs.read`, `fs.list` and `sys.info`.
+
+That still does not close the kernel rows above: no supervisor launches the
+worker yet, `tool_execution` remains `disabled`, and the six kernel scenarios
+must be demonstrated on the image with a live probe before the flag can move.
+`tests/test_momo_exec.py` covers argument parsing, the refusal paths, path
+containment and the bounded read/list behaviour in-process - it is not kernel
+evidence.
+
+`tests/test_sandbox.py` proves the fail-closed logic and that the deny list
+covers mount, ptrace, bpf, socket, fork, clone, execve, setuid, capset,
+open_by_handle_at and io_uring. It does not prove kernel behaviour, and it is not
+evidence that isolation works.
 
 ## 8. Kernel and Buildroot prerequisites
 
