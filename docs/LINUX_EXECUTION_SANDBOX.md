@@ -247,3 +247,6 @@ Python process to allocate a seccomp filter. The budgets are now 256 MiB.
 
 `enabled_policy` opens execution only when the caller passes the result of the
 adversarial matrix; anything else leaves the policy closed.
+
+The worker tests carry the supervisor evidence too, and a missing
+`--namespace-inodes` is asserted to be refused.
