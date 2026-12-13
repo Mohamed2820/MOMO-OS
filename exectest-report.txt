@@ -1,36 +1,174 @@
-test_a_fork_bomb_is_capped (test_execution_path.AdversarialMatrixTests.test_a_fork_bomb_is_capped) ... ok
-test_a_run_that_outlives_its_deadline_is_killed (test_execution_path.AdversarialMatrixTests.test_a_run_that_outlives_its_deadline_is_killed) ... ok
-test_a_socket_is_refused_by_seccomp (test_execution_path.AdversarialMatrixTests.test_a_socket_is_refused_by_seccomp) ... ok
-test_privilege_escalation_is_refused (test_execution_path.AdversarialMatrixTests.test_privilege_escalation_is_refused) ... ok
-test_reading_etc_passwd_inside_the_private_root_fails (test_execution_path.AdversarialMatrixTests.test_reading_etc_passwd_inside_the_private_root_fails) ... ok
-test_write_outside_the_workspace_is_refused (test_execution_path.AdversarialMatrixTests.test_write_outside_the_workspace_is_refused) ... ok
+test_a_fork_bomb_is_capped (test_execution_path.AdversarialMatrixTests.test_a_fork_bomb_is_capped) ... ERROR
+test_a_run_that_outlives_its_deadline_is_killed (test_execution_path.AdversarialMatrixTests.test_a_run_that_outlives_its_deadline_is_killed) ... ERROR
+test_a_socket_is_refused_by_seccomp (test_execution_path.AdversarialMatrixTests.test_a_socket_is_refused_by_seccomp) ... ERROR
+test_privilege_escalation_is_refused (test_execution_path.AdversarialMatrixTests.test_privilege_escalation_is_refused) ... ERROR
+test_reading_etc_passwd_inside_the_private_root_fails (test_execution_path.AdversarialMatrixTests.test_reading_etc_passwd_inside_the_private_root_fails) ... ERROR
+test_write_outside_the_workspace_is_refused (test_execution_path.AdversarialMatrixTests.test_write_outside_the_workspace_is_refused) ... ERROR
 test_a_planned_operation_carries_its_digest_and_budget (test_execution_path.ContractTests.test_a_planned_operation_carries_its_digest_and_budget) ... ok
 test_a_risky_operation_needs_an_approval_digest (test_execution_path.ContractTests.test_a_risky_operation_needs_an_approval_digest) ... ok
 test_execution_is_disabled_by_default (test_execution_path.ContractTests.test_execution_is_disabled_by_default) ... ok
 test_unknown_profile_is_refused (test_execution_path.ContractTests.test_unknown_profile_is_refused) ... ok
-test_a_planned_operation_runs_and_returns_a_result (test_execution_path.WorkerPathTests.test_a_planned_operation_runs_and_returns_a_result) ... FAIL
-test_the_planner_refuses_an_absolute_path (test_execution_path.WorkerPathTests.test_the_planner_refuses_an_absolute_path) ... ok
-test_the_worker_refuses_a_path_outside_the_workspace (test_execution_path.WorkerPathTests.test_the_worker_refuses_a_path_outside_the_workspace) ... FAIL
+test_a_planned_operation_runs_and_returns_a_result (test_execution_path.WorkerPathTests.test_a_planned_operation_runs_and_returns_a_result) ... ERROR
+test_the_planner_refuses_an_absolute_path (test_execution_path.WorkerPathTests.test_the_planner_refuses_an_absolute_path) ... ERROR
+test_the_worker_refuses_a_path_outside_the_workspace (test_execution_path.WorkerPathTests.test_the_worker_refuses_a_path_outside_the_workspace) ... ERROR
+test_the_worker_refuses_without_supervisor_evidence (test_execution_path.WorkerPathTests.test_the_worker_refuses_without_supervisor_evidence) ... ERROR
 
 ======================================================================
-FAIL: test_a_planned_operation_runs_and_returns_a_result (test_execution_path.WorkerPathTests.test_a_planned_operation_runs_and_returns_a_result)
+ERROR: test_a_fork_bomb_is_capped (test_execution_path.AdversarialMatrixTests.test_a_fork_bomb_is_capped)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 204, in test_a_planned_operation_runs_and_returns_a_result
-    self.assertTrue(payload.get("ok"), payload)
-    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: False is not true : {'ok': False, 'refused': True, 'error': 'not running inside a private ipc namespace'}
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 247, in setUp
+    self.supervisor = Supervisor()
+                      ~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 81, in __init__
+    self.namespaces = self._own_inodes()
+                      ~~~~~~~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 87, in _own_inodes
+    entry: os.stat(f"/proc/self/ns/{entry}").st_ino
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/proc/self/ns/mount'
 
 ======================================================================
-FAIL: test_the_worker_refuses_a_path_outside_the_workspace (test_execution_path.WorkerPathTests.test_the_worker_refuses_a_path_outside_the_workspace)
+ERROR: test_a_run_that_outlives_its_deadline_is_killed (test_execution_path.AdversarialMatrixTests.test_a_run_that_outlives_its_deadline_is_killed)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 219, in test_the_worker_refuses_a_path_outside_the_workspace
-    self.assertIn("escapes the workspace", payload.get("error", ""))
-    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: 'escapes the workspace' not found in 'not running inside a private ipc namespace'
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 247, in setUp
+    self.supervisor = Supervisor()
+                      ~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 81, in __init__
+    self.namespaces = self._own_inodes()
+                      ~~~~~~~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 87, in _own_inodes
+    entry: os.stat(f"/proc/self/ns/{entry}").st_ino
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/proc/self/ns/mount'
+
+======================================================================
+ERROR: test_a_socket_is_refused_by_seccomp (test_execution_path.AdversarialMatrixTests.test_a_socket_is_refused_by_seccomp)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 247, in setUp
+    self.supervisor = Supervisor()
+                      ~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 81, in __init__
+    self.namespaces = self._own_inodes()
+                      ~~~~~~~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 87, in _own_inodes
+    entry: os.stat(f"/proc/self/ns/{entry}").st_ino
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/proc/self/ns/mount'
+
+======================================================================
+ERROR: test_privilege_escalation_is_refused (test_execution_path.AdversarialMatrixTests.test_privilege_escalation_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 247, in setUp
+    self.supervisor = Supervisor()
+                      ~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 81, in __init__
+    self.namespaces = self._own_inodes()
+                      ~~~~~~~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 87, in _own_inodes
+    entry: os.stat(f"/proc/self/ns/{entry}").st_ino
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/proc/self/ns/mount'
+
+======================================================================
+ERROR: test_reading_etc_passwd_inside_the_private_root_fails (test_execution_path.AdversarialMatrixTests.test_reading_etc_passwd_inside_the_private_root_fails)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 247, in setUp
+    self.supervisor = Supervisor()
+                      ~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 81, in __init__
+    self.namespaces = self._own_inodes()
+                      ~~~~~~~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 87, in _own_inodes
+    entry: os.stat(f"/proc/self/ns/{entry}").st_ino
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/proc/self/ns/mount'
+
+======================================================================
+ERROR: test_write_outside_the_workspace_is_refused (test_execution_path.AdversarialMatrixTests.test_write_outside_the_workspace_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 247, in setUp
+    self.supervisor = Supervisor()
+                      ~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 81, in __init__
+    self.namespaces = self._own_inodes()
+                      ~~~~~~~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 87, in _own_inodes
+    entry: os.stat(f"/proc/self/ns/{entry}").st_ino
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/proc/self/ns/mount'
+
+======================================================================
+ERROR: test_a_planned_operation_runs_and_returns_a_result (test_execution_path.WorkerPathTests.test_a_planned_operation_runs_and_returns_a_result)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 194, in setUp
+    self.supervisor = Supervisor()
+                      ~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 81, in __init__
+    self.namespaces = self._own_inodes()
+                      ~~~~~~~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 87, in _own_inodes
+    entry: os.stat(f"/proc/self/ns/{entry}").st_ino
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/proc/self/ns/mount'
+
+======================================================================
+ERROR: test_the_planner_refuses_an_absolute_path (test_execution_path.WorkerPathTests.test_the_planner_refuses_an_absolute_path)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 194, in setUp
+    self.supervisor = Supervisor()
+                      ~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 81, in __init__
+    self.namespaces = self._own_inodes()
+                      ~~~~~~~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 87, in _own_inodes
+    entry: os.stat(f"/proc/self/ns/{entry}").st_ino
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/proc/self/ns/mount'
+
+======================================================================
+ERROR: test_the_worker_refuses_a_path_outside_the_workspace (test_execution_path.WorkerPathTests.test_the_worker_refuses_a_path_outside_the_workspace)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 194, in setUp
+    self.supervisor = Supervisor()
+                      ~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 81, in __init__
+    self.namespaces = self._own_inodes()
+                      ~~~~~~~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 87, in _own_inodes
+    entry: os.stat(f"/proc/self/ns/{entry}").st_ino
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/proc/self/ns/mount'
+
+======================================================================
+ERROR: test_the_worker_refuses_without_supervisor_evidence (test_execution_path.WorkerPathTests.test_the_worker_refuses_without_supervisor_evidence)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 194, in setUp
+    self.supervisor = Supervisor()
+                      ~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 81, in __init__
+    self.namespaces = self._own_inodes()
+                      ~~~~~~~~~~~~~~~~^^
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 87, in _own_inodes
+    entry: os.stat(f"/proc/self/ns/{entry}").st_ino
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/proc/self/ns/mount'
 
 ----------------------------------------------------------------------
-Ran 13 tests in 7.444s
+Ran 14 tests in 0.003s
 
-FAILED (failures=2)
+FAILED (errors=10)
+...............
+----------------------------------------------------------------------
+Ran 15 tests in 0.001s
+
+OK

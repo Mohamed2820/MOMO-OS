@@ -44,13 +44,27 @@ def refuse(message: str) -> int:
     return EXIT_REFUSED
 
 
+def parse_inode_map(value: str) -> dict[str, int]:
+    """Parse ``user=4026532,pid=4026533`` into a name to inode map."""
+    mapping: dict[str, int] = {}
+    for item in value.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        name, _, number = item.partition("=")
+        if not name or not number.isdigit():
+            raise ValueError(f"malformed namespace inode entry: {item!r}")
+        mapping[name] = int(number)
+    return mapping
+
+
 def parse_args(argv: list[str]) -> dict:
     """Parse the fixed argument list. Unknown flags are a usage error."""
     result: dict = {
         "profile": None, "namespaces": (), "deny_syscalls": (), "timeout": 0,
         "memory_mb": 0, "max_processes": 0, "idempotency_key": None,
         "operation": None, "digest": None, "read_only_root": False,
-        "writable": [], "arguments": {},
+        "writable": [], "arguments": {}, "expected_namespaces": {},
     }
     index = 0
     while index < len(argv):
@@ -85,6 +99,8 @@ def parse_args(argv: list[str]) -> dict:
             result["digest"] = value
         elif token == "--writable":
             result["writable"].append(value)
+        elif token == "--namespace-inodes":
+            result["expected_namespaces"] = parse_inode_map(value)
         else:
             raise ValueError(f"unknown option {token}")
         index += 2
@@ -118,16 +134,19 @@ def parse_args(argv: list[str]) -> dict:
 
 
 def namespace_inodes(proc_root: Path = Path("/proc")) -> dict[str, int]:
-    """Read the namespace inode for this process and for PID 1."""
+    """Read this process's namespace inode numbers.
+
+    Comparing against /proc/1 cannot work: inside a pid namespace PID 1 lives in
+    the very namespaces we are asked to verify. The supervisor therefore records
+    its own inodes before it unshares and passes them in, and equality with one
+    of those means we never left that namespace.
+    """
     observed: dict[str, int] = {}
     for entry in NS_ENTRIES:
         try:
-            mine = os.stat(proc_root / "self/ns" / entry).st_ino
-            init = os.stat(proc_root / "1/ns" / entry).st_ino
+            observed[entry] = os.stat(proc_root / "self/ns" / entry).st_ino
         except OSError:
             observed[entry] = -1
-            continue
-        observed[entry] = 0 if mine == init else 1
     return observed
 
 
@@ -137,8 +156,17 @@ def preflight(config: dict, *, uid: int, namespaces: dict[str, int], seccomp_ava
         raise Refused("refusing to run as root")
     if not seccomp_available:
         raise Refused("libseccomp is unavailable; cannot apply the syscall filter")
+    expected = config["expected_namespaces"]
+    if not expected:
+        raise Refused("no supervisor namespace evidence was provided; refusing to run")
     for entry in config["namespaces"]:
-        if namespaces.get(entry) != 1:
+        mine = namespaces.get(entry, -1)
+        theirs = expected.get(entry)
+        if theirs is None:
+            raise Refused(f"no supervisor evidence for the {entry} namespace")
+        if mine <= 0:
+            raise Refused(f"cannot read this process's {entry} namespace")
+        if mine == theirs:
             raise Refused(f"not running inside a private {entry} namespace")
     if config["read_only_root"] and config["writable"]:
         raise Refused("a read-only root profile cannot declare writable paths")

@@ -143,7 +143,13 @@ def require_profile(profile: SandboxProfile, capabilities: Capabilities) -> None
         )
 
 
-def worker_command(plan: ExecutionPlan, profile: SandboxProfile, capabilities: Capabilities) -> list[str]:
+def worker_command(
+    plan: ExecutionPlan,
+    profile: SandboxProfile,
+    capabilities: Capabilities,
+    *,
+    supervisor_namespaces: dict[str, int] | None = None,
+) -> list[str]:
     """The argv a supervisor would run. Refuses when isolation is unavailable.
 
     The command is a fixed helper with typed arguments: no shell, no string
@@ -161,6 +167,11 @@ def worker_command(plan: ExecutionPlan, profile: SandboxProfile, capabilities: C
         )
     if plan.network != "none":
         raise SandboxUnavailable("only network-free operations may run")
+    if not supervisor_namespaces:
+        raise SandboxUnavailable(
+            "the supervisor must report its own namespace inodes; without them the worker "
+            "cannot tell isolation from the inside and will refuse"
+        )
     command = [
         "/usr/bin/momo-exec",
         "--profile", profile.name,
@@ -174,6 +185,11 @@ def worker_command(plan: ExecutionPlan, profile: SandboxProfile, capabilities: C
         "--operation", plan.operation_id,
         "--arguments-sha256", plan.digest,
     ]
+    command.extend([
+        "--namespace-inodes",
+        ",".join(f"{WORKER_NAMESPACE_NAMES.get(name, name)}={supervisor_namespaces[name]}"
+                 for name in sorted(supervisor_namespaces)),
+    ])
     if profile.read_only_root:
         command.append("--read-only-root")
     for path in profile.writable_paths:

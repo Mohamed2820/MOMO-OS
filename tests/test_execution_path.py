@@ -78,6 +78,15 @@ class Supervisor:
         self.seconds = seconds
         self.uid = os.getuid()
         self.gid = os.getgid()
+        self.namespaces = self._own_inodes()
+
+    @staticmethod
+    def _own_inodes() -> dict[str, int]:
+        """Record this supervisor's namespaces before anything is unshared."""
+        return {
+            entry: os.stat(f"/proc/self/ns/{entry}").st_ino
+            for entry in ("user", "pid", "mount", "ipc", "uts", "net")
+        }
 
     def _namespaces(self) -> list[str]:
         return [
@@ -188,7 +197,8 @@ class WorkerPathTests(unittest.TestCase):
         decision = plan_execution(default_registry(), request(operation_id, arguments), open_policy())
         self.assertTrue(decision.allowed, decision.code)
         profile = profile_for(decision.plan.sandbox_profile)
-        argv = worker_command(decision.plan, profile, probe_capabilities())
+        argv = worker_command(decision.plan, profile, probe_capabilities(),
+                              supervisor_namespaces=self.supervisor.namespaces)
         argv[0] = str(WORKER)
         return argv
 
@@ -209,6 +219,15 @@ class WorkerPathTests(unittest.TestCase):
         decision = plan_execution(default_registry(), request("fs.read", {"path": "/etc/passwd"}), open_policy())
         self.assertFalse(decision.allowed)
         self.assertEqual(decision.code, DENIED_INVALID_ARGUMENTS)
+
+    def test_the_worker_refuses_without_supervisor_evidence(self) -> None:
+        argv = self.command_for("sys.info")
+        index = argv.index("--namespace-inodes")
+        del argv[index:index + 2]
+        payload = self.parse(self.supervisor.run(argv))
+        self.assertFalse(payload.get("ok"))
+        self.assertTrue(payload.get("refused"), payload)
+        self.assertIn("no supervisor namespace evidence", payload.get("error", ""))
 
     def test_the_worker_refuses_a_path_outside_the_workspace(self) -> None:
         argv = self.command_for("fs.read", {"path": "notes.txt"})

@@ -22,6 +22,10 @@ NO_USERNS = Capabilities(user_namespaces=False, cgroup_v2=True, seccomp=True)
 NO_CGROUP = Capabilities(user_namespaces=True, cgroup_v2=False, seccomp=True)
 NO_SECCOMP = Capabilities(user_namespaces=True, cgroup_v2=True, seccomp=False)
 
+# What a supervisor records about itself before it unshares.
+SUPERVISOR = {"user": 4026532001, "pid": 4026532002, "mount": 4026532003,
+              "ipc": 4026532004, "uts": 4026532005, "net": 4026532006}
+
 
 def plan(**overrides):
     registry = default_registry()
@@ -80,7 +84,7 @@ class FailClosedTests(unittest.TestCase):
 
 class WorkerCommandTests(unittest.TestCase):
     def test_command_carries_every_budget_and_no_shell(self):
-        command = worker_command(plan(), profile_for("momo-fs-read"), FULL)
+        command = worker_command(plan(), profile_for("momo-fs-read"), FULL, supervisor_namespaces=SUPERVISOR)
         self.assertEqual(command[0], "/usr/bin/momo-exec")
         self.assertIn("--read-only-root", command)
         self.assertIn("--timeout-seconds", command)
@@ -102,15 +106,26 @@ class WorkerCommandTests(unittest.TestCase):
 
     def test_command_refuses_when_isolation_is_unavailable(self):
         with self.assertRaises(SandboxUnavailable):
-            worker_command(plan(), profile_for("momo-fs-read"), NO_SECCOMP)
+            worker_command(plan(), profile_for("momo-fs-read"), NO_SECCOMP, supervisor_namespaces=SUPERVISOR)
+
+    def test_command_refuses_without_supervisor_evidence(self):
+        with self.assertRaises(SandboxUnavailable):
+            worker_command(plan(), profile_for("momo-fs-read"), FULL)
+
+    def test_command_carries_the_supervisor_namespace_evidence(self):
+        command = worker_command(plan(), profile_for("momo-fs-read"), FULL,
+                                 supervisor_namespaces=SUPERVISOR)
+        self.assertIn("--namespace-inodes", command)
+        evidence = command[command.index("--namespace-inodes") + 1]
+        self.assertIn("user=4026532001", evidence)
 
     def test_command_refuses_a_profile_mismatch(self):
         with self.assertRaises(SandboxUnavailable):
-            worker_command(plan(sandbox_profile="momo-sys-info"), profile_for("momo-fs-read"), FULL)
+            worker_command(plan(sandbox_profile="momo-sys-info"), profile_for("momo-fs-read"), FULL, supervisor_namespaces=SUPERVISOR)
 
     def test_command_refuses_a_plan_that_wants_network(self):
         with self.assertRaises(SandboxUnavailable):
-            worker_command(plan(network="loopback"), profile_for("momo-fs-read"), FULL)
+            worker_command(plan(network="loopback"), profile_for("momo-fs-read"), FULL, supervisor_namespaces=SUPERVISOR)
 
 
 class CapabilityProbeTests(unittest.TestCase):
