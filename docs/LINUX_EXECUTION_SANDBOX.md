@@ -219,3 +219,31 @@ The executor remains disabled until all of the following are true:
 - Adversarial tests pass on both x86_64 and AArch64 QEMU targets.
 - Crash, cancellation, duplicate dispatch and unknown-outcome reconciliation tests pass.
 - Independent security review has no unresolved critical/high finding.
+
+## 11. What the integration path proved
+
+The adversarial matrix and the worker now run on the real path: an
+`ExecutionRequest` goes through `plan_execution`, the plan becomes a
+`worker_command`, and a supervisor launches that command inside the namespaces
+the profile names. Four defects only surfaced there, none of them visible to a
+unit test:
+
+1. `worker_command` passed `mount` where the worker knows the namespace as
+   `mnt`, so every real dispatch was refused with "unknown namespace mount".
+   The profile vocabulary keeps the readable name and translates in one place.
+2. The worker compared its namespaces with `/proc/1/ns`, which inside a pid
+   namespace is the same process tree. It refused every sandboxed run. The
+   supervisor now records its own inode numbers before it unshares and passes
+   them with `--namespace-inodes`; the worker refuses when they are missing, so
+   an unverified host fails closed instead of assuming isolation.
+3. The worker installed its seccomp filter without `no_new_privs`, which an
+   unprivileged process cannot do.
+4. `ctypes.util.find_library("seccomp")` was called after the memory and process
+   limits were applied, where it can no longer fork its helper and reports
+   "libseccomp is not installed". It is resolved once at import.
+
+The operation budgets also assumed a C worker: 32 MiB is not enough for a
+Python process to allocate a seccomp filter. The budgets are now 256 MiB.
+
+`enabled_policy` opens execution only when the caller passes the result of the
+adversarial matrix; anything else leaves the policy closed.
