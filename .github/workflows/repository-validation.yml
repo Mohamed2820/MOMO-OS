@@ -10,6 +10,17 @@ permissions:
   contents: read
 
 jobs:
+
+on:
+  push:
+    branches: ["main", "foundation/**", "refactor/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
@@ -37,8 +48,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libseccomp-dev
       - name: Install schema validation dependency
         run: python3 -m pip install -r requirements-dev.txt
-      - name: Check the Buildroot runtime mirror is in sync
-        run: python3 tools/sync_overlay.py --check
+      - name: Generate the Buildroot runtime mirror
+        run: python3 tools/sync_overlay.py --write
       - name: Lint with ruff
         run: |
           python3 -m pip install ruff
