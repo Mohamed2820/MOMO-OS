@@ -94,11 +94,21 @@ jobs:
           # Hand the runner a cgroup it may create children in, the way an
           # appliance delegates one at boot. The runtime then uses its direct
           # backend; systemd is only the fallback and is not trusted here.
+          # Delegate a cgroup the way an appliance does: the runtime lives in a
+          # child of the delegated subtree and creates worker cgroups next to
+          # itself. The kernel only allows a migration into a sibling cgroup
+          # when the writer controls their common ancestor, so the test process
+          # is moved into momo-ci/app before it runs.
           sudo mkdir -p /sys/fs/cgroup/momo-ci
           # The kernel creates the cgroup's own control files owned by root, so
           # the directory alone is not enough: the runtime has to be able to
           # write cgroup.subtree_control as well as create children.
           sudo chown -R "$(id -u):$(id -g)" /sys/fs/cgroup/momo-ci
+          echo "+memory +pids" | sudo tee /sys/fs/cgroup/momo-ci/cgroup.subtree_control
+          sudo mkdir -p /sys/fs/cgroup/momo-ci/app
+          sudo chown -R "$(id -u):$(id -g)" /sys/fs/cgroup/momo-ci/app
+          echo $$ | sudo tee /sys/fs/cgroup/momo-ci/app/cgroup.procs
+          cat /proc/self/cgroup
           # No MOMO_ALLOW_SKIP here on purpose: this job must show the kernel
           # enforcing the memory limit and refusing the extra processes, or fail.
           MOMO_CGROUP_ROOT=/sys/fs/cgroup/momo-ci \
