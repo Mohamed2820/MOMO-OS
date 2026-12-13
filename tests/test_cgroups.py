@@ -3,14 +3,18 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from intelligence.execution.cgroups import (
     CgroupBackend,
     CgroupLimits,
     CgroupRunner,
     CgroupUnavailable,
+    candidate_parents,
     detect,
+    probe_direct,
 )
 from intelligence.execution.executor_contract import ExecutionPlan
 from intelligence.execution.launch import prepare
@@ -226,6 +230,45 @@ class LaunchCompositionTests(unittest.TestCase):
         result = launch_run(prepared, timeout=60)
         self.assertNotIn("allocated", result.stdout)
         self.assertNotEqual(result.returncode, 0)
+
+
+class DetectionTests(unittest.TestCase):
+    """A backend is accepted for applying the limit, never for accepting it."""
+
+    def test_a_parent_whose_children_take_no_limits_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cgroup_root = root / "sys/fs/cgroup"
+            cgroup_root.mkdir(parents=True)
+            (cgroup_root / "cgroup.controllers").write_text("memory pids\n", encoding="utf-8")
+            (cgroup_root / "cgroup.subtree_control").write_text("", encoding="utf-8")
+            self.assertIsNone(probe_direct(root))
+
+    def test_a_host_without_cgroup_v2_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            self.assertIsNone(probe_direct(Path(directory)))
+
+    def test_the_delegated_root_is_tried_first(self) -> None:
+        previous = os.environ.get("MOMO_CGROUP_ROOT")
+        os.environ["MOMO_CGROUP_ROOT"] = "/sys/fs/cgroup/momo-ci"
+        try:
+            parents = candidate_parents(Path("/"))
+        finally:
+            if previous is None:
+                os.environ.pop("MOMO_CGROUP_ROOT", None)
+            else:
+                os.environ["MOMO_CGROUP_ROOT"] = previous
+        self.assertEqual(str(parents[0]), "/sys/fs/cgroup/momo-ci")
+
+    def test_a_limit_file_that_cannot_be_written_refuses_the_run(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            parent = Path(directory)
+            limit = parent / "memory.max"
+            limit.write_text("max", encoding="utf-8")
+            limit.chmod(0o444)
+            runner = CgroupRunner(CgroupBackend("direct", "test", parent), limits())
+            with self.assertRaises(CgroupUnavailable):
+                runner._write_checked(limit, "67108864")
 
 
 if __name__ == "__main__":
