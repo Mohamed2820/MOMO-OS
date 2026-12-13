@@ -38,8 +38,8 @@ from intelligence.execution.operations import (
     default_registry,
 )
 from intelligence.execution.sandbox import (
-    profile_for,
     probe_capabilities,
+    profile_for,
     worker_command,
 )
 from intelligence.runtime.momo_runtime import Risk
