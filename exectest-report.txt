@@ -1,3 +1,174 @@
+test_device_tree_model_is_detected (test_device_inventory.DeviceInventoryTests.test_device_tree_model_is_detected) ... ok
+test_malformed_profile_is_rejected (test_device_inventory.DeviceInventoryTests.test_malformed_profile_is_rejected) ... ok
+test_profile_architecture_mismatch_is_rejected (test_device_inventory.DeviceInventoryTests.test_profile_architecture_mismatch_is_rejected) ... ok
+test_runtime_facts_are_reported_without_claiming_capabilities (test_device_inventory.DeviceInventoryTests.test_runtime_facts_are_reported_without_claiming_capabilities) ... ok
+test_snapshot_serializes_to_json_compatible_values (test_device_inventory.DeviceInventoryTests.test_snapshot_serializes_to_json_compatible_values) ... ok
+test_unverified_profile_never_grants_feature_support (test_device_inventory.DeviceInventoryTests.test_unverified_profile_never_grants_feature_support) ... ok
+test_verified_profile_maps_only_evidence_backed_states (test_device_inventory.DeviceInventoryTests.test_verified_profile_maps_only_evidence_backed_states) ... ok
+test_extra_identity_fields_are_rejected (test_device_profile_schema.DeviceProfileSchemaTests.test_extra_identity_fields_are_rejected) ... ok
+test_template_is_valid (test_device_profile_schema.DeviceProfileSchemaTests.test_template_is_valid) ... ok
+test_unknown_feature_state_is_rejected (test_device_profile_schema.DeviceProfileSchemaTests.test_unknown_feature_state_is_rejected) ... ok
+test_unknown_platform_is_rejected (test_device_profile_schema.DeviceProfileSchemaTests.test_unknown_platform_is_rejected) ... ok
+test_approval_cannot_be_issued_without_identity_or_bad_ttl (test_execution_gate.ExecutionGateTests.test_approval_cannot_be_issued_without_identity_or_bad_ttl) ... ok
+test_approval_cannot_be_reused (test_execution_gate.ExecutionGateTests.test_approval_cannot_be_reused) ... ok
+test_approval_for_another_step_is_refused (test_execution_gate.ExecutionGateTests.test_approval_for_another_step_is_refused) ... ok
+test_approval_for_another_task_is_refused (test_execution_gate.ExecutionGateTests.test_approval_for_another_task_is_refused) ... ok
+test_approval_store_consume_rejects_mismatch_directly (test_execution_gate.ExecutionGateTests.test_approval_store_consume_rejects_mismatch_directly) ... ok
+test_callers_cannot_supply_time_to_extend_or_replay_an_approval (test_execution_gate.ExecutionGateTests.test_callers_cannot_supply_time_to_extend_or_replay_an_approval) ... ok
+test_changed_arguments_are_refused_and_token_is_not_burned (test_execution_gate.ExecutionGateTests.test_changed_arguments_are_refused_and_token_is_not_burned) ... ok
+test_cli_cannot_transition_to_executing (test_execution_gate.ExecutionGateTests.test_cli_cannot_transition_to_executing) ... ok
+test_concurrent_consumers_of_one_approval_yield_exactly_one_winner (test_execution_gate.ExecutionGateTests.test_concurrent_consumers_of_one_approval_yield_exactly_one_winner) ... ok
+test_consumption_primitive_alone_admits_exactly_one_consumer (test_execution_gate.ExecutionGateTests.test_consumption_primitive_alone_admits_exactly_one_consumer) ... ok
+test_expired_approval_is_refused (test_execution_gate.ExecutionGateTests.test_expired_approval_is_refused) ... ok
+test_failed_start_rolls_back_approval_consumption (test_execution_gate.ExecutionGateTests.test_failed_start_rolls_back_approval_consumption) ... ok
+test_forged_token_string_is_refused (test_execution_gate.ExecutionGateTests.test_forged_token_string_is_refused) ... ok
+test_high_risk_path_runs_end_to_end_with_issued_tokens (test_execution_gate.ExecutionGateTests.test_high_risk_path_runs_end_to_end_with_issued_tokens) ... ok
+test_journal_refuses_direct_start_for_plan_bound_task (test_execution_gate.ExecutionGateTests.test_journal_refuses_direct_start_for_plan_bound_task) ... ok
+test_journal_refuses_registering_steps_outside_plan (test_execution_gate.ExecutionGateTests.test_journal_refuses_registering_steps_outside_plan) ... ok
+test_low_risk_path_runs_end_to_end_through_gate (test_execution_gate.ExecutionGateTests.test_low_risk_path_runs_end_to_end_through_gate) ... ok
+test_plain_approval_object_is_not_a_token (test_execution_gate.ExecutionGateTests.test_plain_approval_object_is_not_a_token) ... ok
+test_plan_modified_after_approval_is_refused (test_execution_gate.ExecutionGateTests.test_plan_modified_after_approval_is_refused) ... ok
+test_r3_step_cannot_start_while_task_awaits_approval (test_execution_gate.ExecutionGateTests.test_r3_step_cannot_start_while_task_awaits_approval) ... ok
+test_r3_step_without_token_is_refused (test_execution_gate.ExecutionGateTests.test_r3_step_without_token_is_refused) ... ok
+test_r3_task_cannot_enter_executing_without_approval (test_execution_gate.ExecutionGateTests.test_r3_task_cannot_enter_executing_without_approval) ... ok
+test_step_cannot_start_before_task_executes (test_execution_gate.ExecutionGateTests.test_step_cannot_start_before_task_executes) ... ok
+test_step_cannot_start_without_grant (test_execution_gate.ExecutionGateTests.test_step_cannot_start_without_grant) ... ok
+test_store_refuses_awaiting_to_executing_for_r3 (test_execution_gate.ExecutionGateTests.test_store_refuses_awaiting_to_executing_for_r3) ... ok
+test_store_refuses_executing_for_plan_bound_task (test_execution_gate.ExecutionGateTests.test_store_refuses_executing_for_plan_bound_task) ... ok
+test_task_approval_cannot_start_a_step (test_execution_gate.ExecutionGateTests.test_task_approval_cannot_start_a_step) ... ok
+test_token_is_not_stored_in_plaintext (test_execution_gate.ExecutionGateTests.test_token_is_not_stored_in_plaintext) ... ok
+test_a_fork_bomb_is_capped (test_execution_path.AdversarialMatrixTests.test_a_fork_bomb_is_capped) ... ok
+test_a_run_that_outlives_its_deadline_is_killed (test_execution_path.AdversarialMatrixTests.test_a_run_that_outlives_its_deadline_is_killed) ... ok
+test_a_socket_is_refused_by_seccomp (test_execution_path.AdversarialMatrixTests.test_a_socket_is_refused_by_seccomp) ... ok
+test_privilege_escalation_is_refused (test_execution_path.AdversarialMatrixTests.test_privilege_escalation_is_refused) ... ok
+test_reading_etc_passwd_inside_the_private_root_fails (test_execution_path.AdversarialMatrixTests.test_reading_etc_passwd_inside_the_private_root_fails) ... ok
+test_write_outside_the_workspace_is_refused (test_execution_path.AdversarialMatrixTests.test_write_outside_the_workspace_is_refused) ... ok
+test_a_planned_operation_carries_its_digest_and_budget (test_execution_path.ContractTests.test_a_planned_operation_carries_its_digest_and_budget) ... ok
+test_a_risky_operation_needs_an_approval_digest (test_execution_path.ContractTests.test_a_risky_operation_needs_an_approval_digest) ... ok
+test_execution_is_disabled_by_default (test_execution_path.ContractTests.test_execution_is_disabled_by_default) ... ok
+test_unknown_profile_is_refused (test_execution_path.ContractTests.test_unknown_profile_is_refused) ... ok
+test_a_host_without_the_matrix_stays_closed (test_execution_path.PolicyGateTests.test_a_host_without_the_matrix_stays_closed) ... ok
+test_a_passed_matrix_opens_only_the_named_profiles (test_execution_path.PolicyGateTests.test_a_passed_matrix_opens_only_the_named_profiles) ... ok
+test_a_planned_operation_runs_and_returns_a_result (test_execution_path.WorkerPathTests.test_a_planned_operation_runs_and_returns_a_result) ... FAIL
+test_the_planner_refuses_an_absolute_path (test_execution_path.WorkerPathTests.test_the_planner_refuses_an_absolute_path) ... ok
+test_the_worker_refuses_a_path_outside_the_workspace (test_execution_path.WorkerPathTests.test_the_worker_refuses_a_path_outside_the_workspace) ... FAIL
+test_the_worker_refuses_without_supervisor_evidence (test_execution_path.WorkerPathTests.test_the_worker_refuses_without_supervisor_evidence) ... ok
+test_approval_digest_shape_is_enforced (test_executor_contract.ExecutionRequestValidationTests.test_approval_digest_shape_is_enforced) ... ok
+test_arguments_must_be_an_object (test_executor_contract.ExecutionRequestValidationTests.test_arguments_must_be_an_object) ... ok
+test_bad_identifiers_are_refused (test_executor_contract.ExecutionRequestValidationTests.test_bad_identifiers_are_refused) ... ok
+test_policy_defaults_are_closed (test_executor_contract.ExecutionRequestValidationTests.test_policy_defaults_are_closed) ... ok
+test_requested_at_must_be_timezone_aware (test_executor_contract.ExecutionRequestValidationTests.test_requested_at_must_be_timezone_aware) ... ok
+test_default_policy_refuses_everything (test_executor_contract.ExecutorDisabledTests.test_default_policy_refuses_everything) ... ok
+test_disabled_decision_precedes_operation_lookup (test_executor_contract.ExecutorDisabledTests.test_disabled_decision_precedes_operation_lookup) ... ok
+test_decision_json_is_stable_and_plan_scoped (test_executor_contract.ExecutorPlanningTests.test_decision_json_is_stable_and_plan_scoped) ... ok
+test_high_risk_requires_matching_approval (test_executor_contract.ExecutorPlanningTests.test_high_risk_requires_matching_approval) ... ok
+test_invalid_arguments_are_refused (test_executor_contract.ExecutorPlanningTests.test_invalid_arguments_are_refused) ... ok
+test_known_operation_is_planned_without_execution (test_executor_contract.ExecutorPlanningTests.test_known_operation_is_planned_without_execution) ... ok
+test_missing_sandbox_profile_is_refused (test_executor_contract.ExecutorPlanningTests.test_missing_sandbox_profile_is_refused) ... ok
+test_unknown_operation_is_refused (test_executor_contract.ExecutorPlanningTests.test_unknown_operation_is_refused) ... ok
+test_peer_eof_mid_frame_is_rejected (test_ipc_protocol.IPCProtocolTests.test_peer_eof_mid_frame_is_rejected) ... ok
+test_rejects_bool_as_protocol_version (test_ipc_protocol.IPCProtocolTests.test_rejects_bool_as_protocol_version) ... ok
+test_rejects_duplicate_json_keys (test_ipc_protocol.IPCProtocolTests.test_rejects_duplicate_json_keys) ... ok
+test_rejects_invalid_request_id_and_operation (test_ipc_protocol.IPCProtocolTests.test_rejects_invalid_request_id_and_operation) ... ok
+test_rejects_invalid_utf8 (test_ipc_protocol.IPCProtocolTests.test_rejects_invalid_utf8) ... ok
+test_rejects_non_finite_json_constants (test_ipc_protocol.IPCProtocolTests.test_rejects_non_finite_json_constants) ... ok
+test_rejects_non_object_args (test_ipc_protocol.IPCProtocolTests.test_rejects_non_object_args) ... ok
+test_rejects_oversized_frame_before_reading_body (test_ipc_protocol.IPCProtocolTests.test_rejects_oversized_frame_before_reading_body) ... ok
+test_rejects_truncated_and_trailing_data (test_ipc_protocol.IPCProtocolTests.test_rejects_truncated_and_trailing_data) ... ok
+test_rejects_unknown_or_missing_fields (test_ipc_protocol.IPCProtocolTests.test_rejects_unknown_or_missing_fields) ... ok
+test_rejects_unsupported_version (test_ipc_protocol.IPCProtocolTests.test_rejects_unsupported_version) ... ok
+test_round_trip (test_ipc_protocol.IPCProtocolTests.test_round_trip) ... ok
+test_socket_stream_round_trip (test_ipc_protocol.IPCProtocolTests.test_socket_stream_round_trip) ... ok
+test_allows_exact_uid_and_primary_gid (test_linux_peercred.LinuxPeerCredentialTests.test_allows_exact_uid_and_primary_gid) ... ok
+test_empty_allowlist_denies_all_peers (test_linux_peercred.LinuxPeerCredentialTests.test_empty_allowlist_denies_all_peers) ... ok
+test_invalid_allowlist_types_are_rejected (test_linux_peercred.LinuxPeerCredentialTests.test_invalid_allowlist_types_are_rejected) ... ok
+test_reads_kernel_reported_peer_credentials (test_linux_peercred.LinuxPeerCredentialTests.test_reads_kernel_reported_peer_credentials) ... ok
+test_rejects_non_unix_socket (test_linux_peercred.LinuxPeerCredentialTests.test_rejects_non_unix_socket) ... ok
+test_rejects_primary_gid_outside_allowlist (test_linux_peercred.LinuxPeerCredentialTests.test_rejects_primary_gid_outside_allowlist) ... ok
+test_rejects_uid_outside_allowlist (test_linux_peercred.LinuxPeerCredentialTests.test_rejects_uid_outside_allowlist) ... ok
+test_capability_must_match (test_model_router.ModelRouterTests.test_capability_must_match) ... ok
+test_cost_limit_is_enforced (test_model_router.ModelRouterTests.test_cost_limit_is_enforced) ... ok
+test_disabled_provider_is_ignored (test_model_router.ModelRouterTests.test_disabled_provider_is_ignored) ... ok
+test_local_only_request_never_selects_remote (test_model_router.ModelRouterTests.test_local_only_request_never_selects_remote) ... ok
+test_public_request_prefers_local_when_requested (test_model_router.ModelRouterTests.test_public_request_prefers_local_when_requested) ... ok
+test_remote_can_be_selected_when_local_not_preferred (test_model_router.ModelRouterTests.test_remote_can_be_selected_when_local_not_preferred) ... ok
+test_restricted_data_requires_local_provider (test_model_router.ModelRouterTests.test_restricted_data_requires_local_provider) ... ok
+test_sensitive_data_never_routes_remote (test_model_router.ModelRouterTests.test_sensitive_data_never_routes_remote) ... ok
+test_evaluation_dataset_and_weighted_score_are_deterministic (test_momo_agent_runtime.AgentToolRuntimeTests.test_evaluation_dataset_and_weighted_score_are_deterministic) ... ok
+test_gemini_primary_falls_back_only_to_gemini (test_momo_agent_runtime.AgentToolRuntimeTests.test_gemini_primary_falls_back_only_to_gemini) ... {"event": "momo_cell_model_fallback", "from": "gemini-3.8-flash", "to": "gemini-3.6-flash", "provider": "gemini", "reason": "Gemini HTTP 503 capacity"}
+{"event": "momo_cell_tool_turn", "turn": 1, "served_model": "gemini-3.6-flash", "requested_tools": ["read_repo_file"], "calls_used": 1}
+{"event": "momo_cell_tool_result", "tool": "read_repo_file", "ok": true, "path": "intelligence/runtime/demo.py", "bytes": 14, "matches": 0, "error": null}
+{"event": "momo_cell_tool_turn", "turn": 2, "served_model": "gemini-3.6-flash", "requested_tools": ["validate_patch"], "calls_used": 2}
+{"event": "momo_cell_tool_result", "tool": "validate_patch", "ok": true, "path": null, "bytes": null, "matches": 0, "error": null}
+{"event": "momo_cell_final", "turn": 3, "served_model": "gemini-3.6-flash", "tool_calls": 2, "tools_used": ["read_repo_file", "validate_patch"]}
+ok
+test_github_actions_tools_are_read_only_and_repository_scoped (test_momo_agent_runtime.AgentToolRuntimeTests.test_github_actions_tools_are_read_only_and_repository_scoped) ... ok
+test_memory_is_persistent_bounded_and_does_not_require_model_control (test_momo_agent_runtime.AgentToolRuntimeTests.test_memory_is_persistent_bounded_and_does_not_require_model_control) ... ok
+test_only_policy_readable_tracked_files_are_listed (test_momo_agent_runtime.AgentToolRuntimeTests.test_only_policy_readable_tracked_files_are_listed) ... ok
+test_patch_validation_failure_returns_current_numbered_source_for_one_repair (test_momo_agent_runtime.AgentToolRuntimeTests.test_patch_validation_failure_returns_current_numbered_source_for_one_repair) ... {"event": "momo_cell_tool_turn", "turn": 1, "served_model": "builder-model", "requested_tools": ["read_repo_file"], "calls_used": 1}
+{"event": "momo_cell_tool_result", "tool": "read_repo_file", "ok": true, "path": "intelligence/runtime/demo.py", "bytes": 14, "matches": 0, "error": null}
+{"event": "momo_cell_tool_turn", "turn": 2, "served_model": "builder-model", "requested_tools": ["validate_patch"], "calls_used": 2}
+{"event": "momo_cell_tool_result", "tool": "validate_patch", "ok": false, "path": null, "bytes": null, "matches": 0, "error": "git apply --check rejected the patch: error: patch failed: intelligence/runtime/demo.py:1\nerror: intelligence/runtime/demo.py: patch does not apply\n"}
+{"event": "momo_cell_tool_turn", "turn": 3, "served_model": "builder-model", "requested_tools": ["validate_patch"], "calls_used": 3}
+{"event": "momo_cell_tool_result", "tool": "validate_patch", "ok": true, "path": null, "bytes": null, "matches": 0, "error": null}
+{"event": "momo_cell_final", "turn": 4, "served_model": "builder-model", "tool_calls": 3, "tools_used": ["read_repo_file", "validate_patch"]}
+ok
+test_patch_validation_stops_after_ten_rejected_submissions (test_momo_agent_runtime.AgentToolRuntimeTests.test_patch_validation_stops_after_ten_rejected_submissions) ... {"event": "momo_cell_tool_turn", "turn": 1, "served_model": "builder-model", "requested_tools": ["read_repo_file"], "calls_used": 1}
+{"event": "momo_cell_tool_result", "tool": "read_repo_file", "ok": true, "path": "intelligence/runtime/demo.py", "bytes": 14, "matches": 0, "error": null}
+{"event": "momo_cell_tool_turn", "turn": 2, "served_model": "builder-model", "requested_tools": ["validate_patch"], "calls_used": 2}
+{"event": "momo_cell_tool_result", "tool": "validate_patch", "ok": false, "path": null, "bytes": null, "matches": 0, "error": "Patch content appears before a git diff header"}
+{"event": "momo_cell_tool_turn", "turn": 3, "served_model": "builder-model", "requested_tools": ["validate_patch"], "calls_used": 3}
+{"event": "momo_cell_tool_result", "tool": "validate_patch", "ok": false, "path": null, "bytes": null, "matches": 0, "error": "Patch content appears before a git diff header"}
+{"event": "momo_cell_tool_turn", "turn": 4, "served_model": "builder-model", "requested_tools": ["validate_patch"], "calls_used": 4}
+{"event": "momo_cell_tool_result", "tool": "validate_patch", "ok": false, "path": null, "bytes": null, "matches": 0, "error": "Patch content appears before a git diff header"}
+{"event": "momo_cell_tool_turn", "turn": 5, "served_model": "builder-model", "requested_tools": ["validate_patch"], "calls_used": 5}
+{"event": "momo_cell_tool_result", "tool": "validate_patch", "ok": false, "path": null, "bytes": null, "matches": 0, "error": "Patch content appears before a git diff header"}
+{"event": "momo_cell_tool_turn", "turn": 6, "served_model": "builder-model", "requested_tools": ["validate_patch"], "calls_used": 6}
+{"event": "momo_cell_tool_result", "tool": "validate_patch", "ok": false, "path": null, "bytes": null, "matches": 0, "error": "Patch content appears before a git diff header"}
+{"event": "momo_cell_tool_turn", "turn": 7, "served_model": "builder-model", "requested_tools": ["validate_patch"], "calls_used": 7}
+{"event": "momo_cell_tool_result", "tool": "validate_patch", "ok": false, "path": null, "bytes": null, "matches": 0, "error": "Patch content appears before a git diff header"}
+{"event": "momo_cell_tool_turn", "turn": 8, "served_model": "builder-model", "requested_tools": ["validate_patch"], "calls_used": 8}
+{"event": "momo_cell_tool_result", "tool": "validate_patch", "ok": false, "path": null, "bytes": null, "matches": 0, "error": "Patch content appears before a git diff header"}
+{"event": "momo_cell_tool_turn", "turn": 9, "served_model": "builder-model", "requested_tools": ["validate_patch"], "calls_used": 9}
+{"event": "momo_cell_tool_result", "tool": "validate_patch", "ok": false, "path": null, "bytes": null, "matches": 0, "error": "Patch content appears before a git diff header"}
+{"event": "momo_cell_tool_turn", "turn": 10, "served_model": "builder-model", "requested_tools": ["validate_patch"], "calls_used": 10}
+{"event": "momo_cell_tool_result", "tool": "validate_patch", "ok": false, "path": null, "bytes": null, "matches": 0, "error": "Patch content appears before a git diff header"}
+{"event": "momo_cell_tool_turn", "turn": 11, "served_model": "builder-model", "requested_tools": ["validate_patch"], "calls_used": 11}
+ok
+test_protected_untracked_and_symlink_paths_are_rejected (test_momo_agent_runtime.AgentToolRuntimeTests.test_protected_untracked_and_symlink_paths_are_rejected) ... ok
+test_reviewer_fails_closed_after_two_malformed_responses (test_momo_agent_runtime.AgentToolRuntimeTests.test_reviewer_fails_closed_after_two_malformed_responses) ... ok
+test_reviewer_rejection_is_not_retried_or_approved (test_momo_agent_runtime.AgentToolRuntimeTests.test_reviewer_rejection_is_not_retried_or_approved) ... ok
+test_reviewer_retries_once_when_first_response_is_malformed (test_momo_agent_runtime.AgentToolRuntimeTests.test_reviewer_retries_once_when_first_response_is_malformed) ... ok
+test_reviewer_uses_gemini_36_primary_and_gemini_38_only_as_fallback (test_momo_agent_runtime.AgentToolRuntimeTests.test_reviewer_uses_gemini_36_primary_and_gemini_38_only_as_fallback) ... {"event": "momo_cell_reviewer_fallback", "from": "gemini-3.6-flash", "to": "gemini-3.8-flash", "provider": "gemini", "reason": "Gemini 3.6 temporarily unavailable"}
+ok
+test_search_and_read_return_bounded_source_evidence (test_momo_agent_runtime.AgentToolRuntimeTests.test_search_and_read_return_bounded_source_evidence) ... ok
+test_tool_loop_reads_source_validates_patch_then_returns_proposal (test_momo_agent_runtime.AgentToolRuntimeTests.test_tool_loop_reads_source_validates_patch_then_returns_proposal) ... {"event": "momo_cell_tool_turn", "turn": 1, "served_model": "builder-model", "requested_tools": ["read_repo_file"], "calls_used": 1}
+{"event": "momo_cell_tool_result", "tool": "read_repo_file", "ok": true, "path": "intelligence/runtime/demo.py", "bytes": 14, "matches": 0, "error": null}
+{"event": "momo_cell_tool_turn", "turn": 2, "served_model": "builder-model", "requested_tools": ["validate_patch"], "calls_used": 2}
+{"event": "momo_cell_tool_result", "tool": "validate_patch", "ok": true, "path": null, "bytes": null, "matches": 0, "error": null}
+{"event": "momo_cell_final", "turn": 3, "served_model": "builder-model", "tool_calls": 2, "tools_used": ["read_repo_file", "validate_patch"]}
+ok
+test_tool_result_serialization_preserves_full_reads_and_never_breaks_json (test_momo_agent_runtime.AgentToolRuntimeTests.test_tool_result_serialization_preserves_full_reads_and_never_breaks_json) ... ok
+test_tool_schema_is_small_and_has_no_shell_or_write_tool (test_momo_agent_runtime.AgentToolRuntimeTests.test_tool_schema_is_small_and_has_no_shell_or_write_tool) ... ok
+test_unknown_tool_and_arbitrary_command_are_never_executed (test_momo_agent_runtime.AgentToolRuntimeTests.test_unknown_tool_and_arbitrary_command_are_never_executed) ... ok
+test_accepts_small_standard_in_place_text_patch (test_momo_autonomy.AutonomyPolicyTests.test_accepts_small_standard_in_place_text_patch) ... ok
+test_accepts_valid_unified_diff_without_optional_index_line (test_momo_autonomy.AutonomyPolicyTests.test_accepts_valid_unified_diff_without_optional_index_line) ... ok
+test_allows_scoped_source_and_test_files (test_momo_autonomy.AutonomyPolicyTests.test_allows_scoped_source_and_test_files) ... ok
+test_blocks_protected_contracts_and_security_paths (test_momo_autonomy.AutonomyPolicyTests.test_blocks_protected_contracts_and_security_paths) ... ok
+test_blocks_traversal_absolute_ambiguous_and_control_paths (test_momo_autonomy.AutonomyPolicyTests.test_blocks_traversal_absolute_ambiguous_and_control_paths) ... ok
+test_model_document_parser_accepts_plain_json_fenced_json_and_content_parts (test_momo_autonomy.AutonomyPolicyTests.test_model_document_parser_accepts_plain_json_fenced_json_and_content_parts) ... ok
+test_model_document_parser_accepts_provider_text_object_wrappers (test_momo_autonomy.AutonomyPolicyTests.test_model_document_parser_accepts_provider_text_object_wrappers) ... ok
+test_model_document_parser_rejects_non_object_content (test_momo_autonomy.AutonomyPolicyTests.test_model_document_parser_rejects_non_object_content) ... ok
+test_project_brief_is_bounded_for_small_context_models (test_momo_autonomy.AutonomyPolicyTests.test_project_brief_is_bounded_for_small_context_models) ... ok
+test_raw_response_without_diff_is_not_recovered (test_momo_autonomy.AutonomyPolicyTests.test_raw_response_without_diff_is_not_recovered) ... ok
+test_raw_unified_diff_response_is_recovered_into_task_contract (test_momo_autonomy.AutonomyPolicyTests.test_raw_unified_diff_response_is_recovered_into_task_contract) ... ok
+test_rejects_creation_deletion_and_path_substitution (test_momo_autonomy.AutonomyPolicyTests.test_rejects_creation_deletion_and_path_substitution) ... ok
+test_rejects_mismatched_and_quoted_diff_headers (test_momo_autonomy.AutonomyPolicyTests.test_rejects_mismatched_and_quoted_diff_headers) ... ok
+test_rejects_oversized_empty_and_headerless_patches (test_momo_autonomy.AutonomyPolicyTests.test_rejects_oversized_empty_and_headerless_patches) ... ok
+test_rejects_protected_path_even_in_patch_headers (test_momo_autonomy.AutonomyPolicyTests.test_rejects_protected_path_even_in_patch_headers) ... ok
+test_rejects_rename_copy_submodule_and_binary_metadata (test_momo_autonomy.AutonomyPolicyTests.test_rejects_rename_copy_submodule_and_binary_metadata) ... ok
+test_rejects_symlink_and_file_mode_metadata (test_momo_autonomy.AutonomyPolicyTests.test_rejects_symlink_and_file_mode_metadata) ... ok
+test_rejects_symlinked_patch_target_and_parent (test_momo_autonomy.AutonomyPolicyTests.test_rejects_symlinked_patch_target_and_parent) ... ok
 test_full_command_parses (test_momo_exec.ArgumentParsingTests.test_full_command_parses) ... ok
 test_missing_required_flag_is_rejected (test_momo_exec.ArgumentParsingTests.test_missing_required_flag_is_rejected) ... ok
 test_operation_mismatch_is_rejected (test_momo_exec.ArgumentParsingTests.test_operation_mismatch_is_rejected) ... ok
@@ -16,8 +187,182 @@ test_missing_supervisor_evidence_is_refused (test_momo_exec.PreflightTests.test_
 test_read_only_profile_cannot_declare_writable_paths (test_momo_exec.PreflightTests.test_read_only_profile_cannot_declare_writable_paths) ... ok
 test_relative_or_dirty_writable_path_is_refused (test_momo_exec.PreflightTests.test_relative_or_dirty_writable_path_is_refused) ... ok
 test_root_is_refused (test_momo_exec.PreflightTests.test_root_is_refused) ... ok
+test_process_restrictions_apply_limits_and_no_new_privs (test_momo_ipcd.IPCServiceTests.test_process_restrictions_apply_limits_and_no_new_privs) ... ok
+test_refuses_to_replace_regular_file_or_foreign_path (test_momo_ipcd.IPCServiceTests.test_refuses_to_replace_regular_file_or_foreign_path) ... ok
+test_rejects_any_operation_other_than_status_read (test_momo_ipcd.IPCServiceTests.test_rejects_any_operation_other_than_status_read) ... ok
+test_rejects_non_allowlisted_peer (test_momo_ipcd.IPCServiceTests.test_rejects_non_allowlisted_peer) ... ok
+test_replay_guard_rejects_duplicates_and_evicts_oldest_bounded_entry (test_momo_ipcd.IPCServiceTests.test_replay_guard_rejects_duplicates_and_evicts_oldest_bounded_entry) ... ok
+test_replay_guard_rejects_invalid_identifiers (test_momo_ipcd.IPCServiceTests.test_replay_guard_rejects_invalid_identifiers) ... ok
+test_status_read_only_request_returns_limited_status (test_momo_ipcd.IPCServiceTests.test_status_read_only_request_returns_limited_status) ... ok
+test_accepts_open_ready_issue_with_complete_contract (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_accepts_open_ready_issue_with_complete_contract) ... ok
+test_missing_provider_configuration_fails_closed (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_missing_provider_configuration_fails_closed) ... ok
+test_module_entrypoint_handles_shared_worker_error_without_traceback (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_module_entrypoint_handles_shared_worker_error_without_traceback) ... ok
+test_patch_cannot_escape_exact_assigned_file_scope (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_patch_cannot_escape_exact_assigned_file_scope) ... ok
+test_provider_network_errors_fail_closed_without_leaking_details (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_provider_network_errors_fail_closed_without_leaking_details) ... {"event": "momo_gemini_transient_retry", "attempt": 1, "max_attempts": 4, "delay_seconds": 1.94, "error": "Model provider request failed: URLError"}
+{"event": "momo_gemini_transient_retry", "attempt": 2, "max_attempts": 4, "delay_seconds": 3.7, "error": "Model provider request failed: URLError"}
+{"event": "momo_gemini_transient_retry", "attempt": 3, "max_attempts": 4, "delay_seconds": 6.3, "error": "Model provider request failed: URLError"}
+{"event": "momo_gemini_transient_retry", "attempt": 1, "max_attempts": 4, "delay_seconds": 1.86, "error": "Model provider request failed: URLError"}
+{"event": "momo_gemini_transient_retry", "attempt": 2, "max_attempts": 4, "delay_seconds": 3.25, "error": "Model provider request failed: URLError"}
+{"event": "momo_gemini_transient_retry", "attempt": 3, "max_attempts": 4, "delay_seconds": 6.71, "error": "Model provider request failed: URLError"}
+ok
+test_provider_prompt_contains_the_human_assigned_task (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_provider_prompt_contains_the_human_assigned_task) ... ok
+test_rejects_closed_issue (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_rejects_closed_issue) ... ok
+test_rejects_invalid_issue_number_and_missing_github_token (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_rejects_invalid_issue_number_and_missing_github_token) ... ok
+test_rejects_invalid_number_and_title (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_rejects_invalid_number_and_title) ... ok
+test_rejects_malformed_structured_responses (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_rejects_malformed_structured_responses) ... ok
+test_rejects_missing_or_duplicate_sections (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_rejects_missing_or_duplicate_sections) ... ok
+test_rejects_missing_ready_label (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_rejects_missing_ready_label) ... ok
+test_rejects_non_exact_scope_syntax (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_rejects_non_exact_scope_syntax) ... ok
+test_rejects_protected_and_traversal_scope_paths (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_rejects_protected_and_traversal_scope_paths) ... ok
+test_rejects_pull_request (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_rejects_pull_request) ... ok
+test_rejects_response_for_different_issue (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_rejects_response_for_different_issue) ... ok
+test_treats_issue_prompt_injection_as_untrusted_task_data (test_momo_task_assignment.ExplicitTaskAssignmentTests.test_treats_issue_prompt_injection_as_untrusted_task_data) ... ok
+test_duplicate_fields_are_refused (test_operation_registry.OperationSpecTests.test_duplicate_fields_are_refused) ... ok
+test_network_policy_is_restricted (test_operation_registry.OperationSpecTests.test_network_policy_is_restricted) ... ok
+test_operation_id_must_be_namespaced (test_operation_registry.OperationSpecTests.test_operation_id_must_be_namespaced) ... ok
+test_registry_refuses_duplicate_registration (test_operation_registry.OperationSpecTests.test_registry_refuses_duplicate_registration) ... ok
+test_validate_arguments_accepts_optional_field_omission (test_operation_registry.OperationSpecTests.test_validate_arguments_accepts_optional_field_omission) ... ok
+test_absolute_path_is_refused (test_operation_registry.OperationValidationTests.test_absolute_path_is_refused) ... ok
+test_backslash_and_control_characters_are_refused (test_operation_registry.OperationValidationTests.test_backslash_and_control_characters_are_refused) ... ok
+test_default_catalog_is_addressable (test_operation_registry.OperationValidationTests.test_default_catalog_is_addressable) ... ok
+test_digest_changes_with_arguments (test_operation_registry.OperationValidationTests.test_digest_changes_with_arguments) ... ok
+test_integer_field_rejects_boolean_and_string (test_operation_registry.OperationValidationTests.test_integer_field_rejects_boolean_and_string) ... ok
+test_missing_required_argument_is_refused (test_operation_registry.OperationValidationTests.test_missing_required_argument_is_refused) ... ok
+test_no_default_operation_permits_network (test_operation_registry.OperationValidationTests.test_no_default_operation_permits_network) ... ok
+test_no_default_operation_requires_high_risk (test_operation_registry.OperationValidationTests.test_no_default_operation_requires_high_risk) ... ok
+test_oversized_value_is_refused (test_operation_registry.OperationValidationTests.test_oversized_value_is_refused) ... ok
+test_unknown_argument_is_refused (test_operation_registry.OperationValidationTests.test_unknown_argument_is_refused) ... ok
+test_unknown_operation_is_refused (test_operation_registry.OperationValidationTests.test_unknown_operation_is_refused) ... ok
+test_valid_call_is_canonical_and_stable (test_operation_registry.OperationValidationTests.test_valid_call_is_canonical_and_stable) ... ok
+test_capability_escalation_rejected (test_orchestrator.OrchestratorTests.test_capability_escalation_rejected) ... ok
+test_delegation_depth_budget_enforced (test_orchestrator.OrchestratorTests.test_delegation_depth_budget_enforced) ... ok
+test_dependency_cycle_rejected (test_orchestrator.OrchestratorTests.test_dependency_cycle_rejected) ... ok
+test_domain_mismatch_rejected (test_orchestrator.OrchestratorTests.test_domain_mismatch_rejected) ... ok
+test_duplicate_step_ids_rejected (test_orchestrator.OrchestratorTests.test_duplicate_step_ids_rejected) ... ok
+test_ready_steps_are_dependency_aware_and_sorted (test_orchestrator.OrchestratorTests.test_ready_steps_are_dependency_aware_and_sorted) ... ok
+test_risk_ceiling_rejected (test_orchestrator.OrchestratorTests.test_risk_ceiling_rejected) ... ok
+test_step_budget_enforced (test_orchestrator.OrchestratorTests.test_step_budget_enforced) ... ok
+test_unknown_completed_step_rejected (test_orchestrator.OrchestratorTests.test_unknown_completed_step_rejected) ... ok
+test_unknown_dependency_rejected (test_orchestrator.OrchestratorTests.test_unknown_dependency_rejected) ... ok
+test_unknown_role_rejected (test_orchestrator.OrchestratorTests.test_unknown_role_rejected) ... ok
+test_valid_dag (test_orchestrator.OrchestratorTests.test_valid_dag) ... ok
+test_audit_limit_is_validated (test_persistent_permission_broker.PersistentPermissionBrokerTests.test_audit_limit_is_validated) ... ok
+test_authorization_events_are_append_only_from_public_api (test_persistent_permission_broker.PersistentPermissionBrokerTests.test_authorization_events_are_append_only_from_public_api) ... ok
+test_expired_grant_is_denied_and_audited (test_persistent_permission_broker.PersistentPermissionBrokerTests.test_expired_grant_is_denied_and_audited) ... ok
+test_grant_use_limit_survives_broker_restart (test_persistent_permission_broker.PersistentPermissionBrokerTests.test_grant_use_limit_survives_broker_restart) ... ok
+test_high_risk_requires_exact_approval_and_matching_grant (test_persistent_permission_broker.PersistentPermissionBrokerTests.test_high_risk_requires_exact_approval_and_matching_grant) ... ok
+test_multi_use_grant_is_bounded (test_persistent_permission_broker.PersistentPermissionBrokerTests.test_multi_use_grant_is_bounded) ... ok
+test_naive_authorization_time_is_denied (test_persistent_permission_broker.PersistentPermissionBrokerTests.test_naive_authorization_time_is_denied) ... ok
+test_never_allowed_grant_cannot_be_used (test_persistent_permission_broker.PersistentPermissionBrokerTests.test_never_allowed_grant_cannot_be_used) ... ok
+test_revocation_survives_restart (test_persistent_permission_broker.PersistentPermissionBrokerTests.test_revocation_survives_restart) ... ok
+test_timezone_naive_expiry_is_rejected (test_persistent_permission_broker.PersistentPermissionBrokerTests.test_timezone_naive_expiry_is_rejected) ... ok
+test_identity_is_platform_neutral (test_platform_contracts.PlatformContractTests.test_identity_is_platform_neutral) ... ok
+test_missing_capabilities_detected (test_platform_contracts.PlatformContractTests.test_missing_capabilities_detected) ... ok
+test_no_missing_capabilities_when_all_supported (test_platform_contracts.PlatformContractTests.test_no_missing_capabilities_when_all_supported) ... ok
+test_unsupported_and_unknown_are_not_treated_as_available (test_platform_contracts.PlatformContractTests.test_unsupported_and_unknown_are_not_treated_as_available) ... ok
+test_expired_grant_denies (test_runtime.PermissionBrokerTests.test_expired_grant_denies) ... ok
+test_external_side_effect_needs_matching_approval (test_runtime.PermissionBrokerTests.test_external_side_effect_needs_matching_approval) ... ok
+test_matching_active_grant_allows (test_runtime.PermissionBrokerTests.test_matching_active_grant_allows) ... ok
+test_multi_use_grant_stops_at_limit (test_runtime.PermissionBrokerTests.test_multi_use_grant_stops_at_limit) ... ok
+test_naive_expiry_is_denied (test_runtime.PermissionBrokerTests.test_naive_expiry_is_denied) ... ok
+test_never_allowed_grant_is_denied (test_runtime.PermissionBrokerTests.test_never_allowed_grant_is_denied) ... ok
+test_revoked_grant_is_denied (test_runtime.PermissionBrokerTests.test_revoked_grant_is_denied) ... ok
+test_scope_mismatch_denies (test_runtime.PermissionBrokerTests.test_scope_mismatch_denies) ... ok
+test_single_use_grant_cannot_be_replayed (test_runtime.PermissionBrokerTests.test_single_use_grant_cannot_be_replayed) ... ok
+test_wrong_approval_denies (test_runtime.PermissionBrokerTests.test_wrong_approval_denies) ... ok
+test_happy_path (test_runtime.TaskStateTests.test_happy_path) ... ok
+test_high_risk_task_cannot_skip_approval (test_runtime.TaskStateTests.test_high_risk_task_cannot_skip_approval) ... ok
+test_invalid_transition_rejected (test_runtime.TaskStateTests.test_invalid_transition_rejected) ... ok
+test_terminal_task_cannot_resume (test_runtime.TaskStateTests.test_terminal_task_cannot_resume) ... ok
+test_boot_check_invokes_recovery_before_readiness (test_runtime_overlay.RuntimeOverlayIntegrationTests.test_boot_check_invokes_recovery_before_readiness) ... ok
+test_device_command_emits_conservative_json (test_runtime_overlay.RuntimeOverlayIntegrationTests.test_device_command_emits_conservative_json) ... ok
+test_momoctl_shell_syntax_is_valid (test_runtime_overlay.RuntimeOverlayIntegrationTests.test_momoctl_shell_syntax_is_valid) ... ok
+test_overlay_mirror_is_not_tracked (test_runtime_overlay.RuntimeOverlayIntegrationTests.test_overlay_mirror_is_not_tracked)
+The image mirror is generated, so git must not carry a second copy. ... ok
+test_permission_cli_initializes_and_reads_isolated_database (test_runtime_overlay.RuntimeOverlayIntegrationTests.test_permission_cli_initializes_and_reads_isolated_database) ... ok
+test_python_overlay_commands_compile (test_runtime_overlay.RuntimeOverlayIntegrationTests.test_python_overlay_commands_compile) ... ok
+test_sync_regenerates_the_mirror_from_source (test_runtime_overlay.RuntimeOverlayIntegrationTests.test_sync_regenerates_the_mirror_from_source) ... ok
+test_task_recovery_command_quarantines_interrupted_steps (test_runtime_overlay.RuntimeOverlayIntegrationTests.test_task_recovery_command_quarantines_interrupted_steps) ... ok
+test_describe_keeps_execution_disabled (test_sandbox.CapabilityProbeTests.test_describe_keeps_execution_disabled) ... ok
+test_probe_reports_absent_evidence_as_unavailable (test_sandbox.CapabilityProbeTests.test_probe_reports_absent_evidence_as_unavailable) ... ok
+test_every_missing_mechanism_refuses_the_profile (test_sandbox.FailClosedTests.test_every_missing_mechanism_refuses_the_profile) ... ok
+test_full_capabilities_are_accepted (test_sandbox.FailClosedTests.test_full_capabilities_are_accepted) ... ok
+test_no_default_profile_writes_anywhere (test_sandbox.FailClosedTests.test_no_default_profile_writes_anywhere) ... ok
+test_profile_must_name_a_namespace_and_a_denied_syscall (test_sandbox.FailClosedTests.test_profile_must_name_a_namespace_and_a_denied_syscall) ... ok
+test_unknown_profile_is_refused (test_sandbox.FailClosedTests.test_unknown_profile_is_refused) ... ok
+test_writable_paths_must_be_absolute_and_clean (test_sandbox.FailClosedTests.test_writable_paths_must_be_absolute_and_clean) ... ok
+test_command_carries_every_budget_and_no_shell (test_sandbox.WorkerCommandTests.test_command_carries_every_budget_and_no_shell) ... ok
+test_command_carries_the_supervisor_namespace_evidence (test_sandbox.WorkerCommandTests.test_command_carries_the_supervisor_namespace_evidence) ... ok
+test_command_refuses_a_plan_that_wants_network (test_sandbox.WorkerCommandTests.test_command_refuses_a_plan_that_wants_network) ... ok
+test_command_refuses_a_profile_mismatch (test_sandbox.WorkerCommandTests.test_command_refuses_a_profile_mismatch) ... ok
+test_command_refuses_when_isolation_is_unavailable (test_sandbox.WorkerCommandTests.test_command_refuses_when_isolation_is_unavailable) ... ok
+test_command_refuses_without_supervisor_evidence (test_sandbox.WorkerCommandTests.test_command_refuses_without_supervisor_evidence) ... ok
+test_denied_syscalls_cover_the_adversarial_matrix (test_sandbox.WorkerCommandTests.test_denied_syscalls_cover_the_adversarial_matrix) ... ok
+test_sync_generates_the_security_modules (test_security_overlay.SecurityOverlayGenerationTests.test_sync_generates_the_security_modules) ... ok
+test_corrupt_event_chain_blocks_new_state_transitions (test_step_execution_journal.StepExecutionJournalTests.test_corrupt_event_chain_blocks_new_state_transitions) ... ok
+test_corrupt_event_chain_blocks_step_state_reads (test_step_execution_journal.StepExecutionJournalTests.test_corrupt_event_chain_blocks_step_state_reads) ... ok
+test_duplicate_step_and_idempotency_key_are_rejected (test_step_execution_journal.StepExecutionJournalTests.test_duplicate_step_and_idempotency_key_are_rejected) ... ok
+test_event_hash_chain_verifies_and_database_is_append_only (test_step_execution_journal.StepExecutionJournalTests.test_event_hash_chain_verifies_and_database_is_append_only) ... ok
+test_hash_chain_detects_tampering_if_trigger_is_bypassed (test_step_execution_journal.StepExecutionJournalTests.test_hash_chain_detects_tampering_if_trigger_is_bypassed) ... ok
+test_invalid_result_digest_is_rejected (test_step_execution_journal.StepExecutionJournalTests.test_invalid_result_digest_is_rejected) ... ok
+test_legacy_event_table_is_migrated_and_backfilled (test_step_execution_journal.StepExecutionJournalTests.test_legacy_event_table_is_migrated_and_backfilled) ... ok
+test_read_only_retry_is_explicit_and_bounded (test_step_execution_journal.StepExecutionJournalTests.test_read_only_retry_is_explicit_and_bounded) ... ok
+test_ready_step_can_be_cancelled_without_execution (test_step_execution_journal.StepExecutionJournalTests.test_ready_step_can_be_cancelled_without_execution) ... ok
+test_register_persists_ready_record_and_event (test_step_execution_journal.StepExecutionJournalTests.test_register_persists_ready_record_and_event) ... ok
+test_restart_quarantines_running_step_without_replay (test_step_execution_journal.StepExecutionJournalTests.test_restart_quarantines_running_step_without_replay) ... ok
+test_restart_recovery_is_idempotent (test_step_execution_journal.StepExecutionJournalTests.test_restart_recovery_is_idempotent) ... ok
+test_running_cancel_requires_executor_confirmation (test_step_execution_journal.StepExecutionJournalTests.test_running_cancel_requires_executor_confirmation) ... ok
+test_side_effecting_failure_requires_reconciliation (test_step_execution_journal.StepExecutionJournalTests.test_side_effecting_failure_requires_reconciliation) ... ok
+test_side_effecting_step_cannot_receive_automatic_retry_budget (test_step_execution_journal.StepExecutionJournalTests.test_side_effecting_step_cannot_receive_automatic_retry_budget) ... ok
+test_successful_attempt_persists_result_digest (test_step_execution_journal.StepExecutionJournalTests.test_successful_attempt_persists_result_digest) ... ok
+test_unknown_step_is_reported (test_step_execution_journal.StepExecutionJournalTests.test_unknown_step_is_reported) ... ok
+test_caller_cannot_forge_dependency_completion (test_task_coordinator.TaskCoordinatorTests.test_caller_cannot_forge_dependency_completion) ... ok
+test_corrupt_event_chain_blocks_ready_step_scheduling (test_task_coordinator.TaskCoordinatorTests.test_corrupt_event_chain_blocks_ready_step_scheduling) ... ok
+test_create_task_registers_all_plan_steps (test_task_coordinator.TaskCoordinatorTests.test_create_task_registers_all_plan_steps) ... ok
+test_create_task_validates_and_persists_lifecycle (test_task_coordinator.TaskCoordinatorTests.test_create_task_validates_and_persists_lifecycle) ... ok
+test_failed_dependency_does_not_unblock_downstream_step (test_task_coordinator.TaskCoordinatorTests.test_failed_dependency_does_not_unblock_downstream_step) ... ok
+test_high_risk_step_requires_matching_explicit_approval (test_task_coordinator.TaskCoordinatorTests.test_high_risk_step_requires_matching_explicit_approval) ... ok
+test_high_risk_task_waits_for_approval (test_task_coordinator.TaskCoordinatorTests.test_high_risk_task_waits_for_approval) ... ok
+test_matching_scoped_grant_authorizes_one_step (test_task_coordinator.TaskCoordinatorTests.test_matching_scoped_grant_authorizes_one_step) ... ok
+test_needs_review_dependency_does_not_unblock_downstream_step (test_task_coordinator.TaskCoordinatorTests.test_needs_review_dependency_does_not_unblock_downstream_step) ... ok
+test_persisted_plan_digest_detects_database_tampering (test_task_coordinator.TaskCoordinatorTests.test_persisted_plan_digest_detects_database_tampering) ... ok
+test_persisted_plan_round_trips_after_coordinator_restart (test_task_coordinator.TaskCoordinatorTests.test_persisted_plan_round_trips_after_coordinator_restart) ... ok
+test_plan_from_another_task_is_rejected (test_task_coordinator.TaskCoordinatorTests.test_plan_from_another_task_is_rejected) ... ok
+test_ready_steps_follow_persisted_successful_dependencies (test_task_coordinator.TaskCoordinatorTests.test_ready_steps_follow_persisted_successful_dependencies) ... ok
+test_restart_recovery_quarantines_coordinator_step (test_task_coordinator.TaskCoordinatorTests.test_restart_recovery_quarantines_coordinator_step) ... ok
+test_same_goal_but_modified_plan_is_rejected (test_task_coordinator.TaskCoordinatorTests.test_same_goal_but_modified_plan_is_rejected) ... ok
+test_step_cannot_exceed_task_risk (test_task_coordinator.TaskCoordinatorTests.test_step_cannot_exceed_task_risk) ... ok
+test_step_is_denied_without_capability_grant (test_task_coordinator.TaskCoordinatorTests.test_step_is_denied_without_capability_grant) ... ok
+test_task_and_plan_are_committed_atomically (test_task_coordinator.TaskCoordinatorTests.test_task_and_plan_are_committed_atomically) ... ok
+test_task_goal_must_match_plan (test_task_coordinator.TaskCoordinatorTests.test_task_goal_must_match_plan) ... ok
+test_task_plan_and_step_records_are_atomic (test_task_coordinator.TaskCoordinatorTests.test_task_plan_and_step_records_are_atomic) ... ok
+test_create_and_reopen_persists_task (test_task_store.TaskStoreTests.test_create_and_reopen_persists_task) ... ok
+test_high_risk_execution_still_requires_approval_state (test_task_store.TaskStoreTests.test_high_risk_execution_still_requires_approval_state) ... ok
+test_invalid_transition_does_not_change_database (test_task_store.TaskStoreTests.test_invalid_transition_does_not_change_database) ... ok
+test_list_limit_is_validated (test_task_store.TaskStoreTests.test_list_limit_is_validated) ... ok
+test_missing_task_is_reported (test_task_store.TaskStoreTests.test_missing_task_is_reported) ... ok
+test_task_list_returns_created_tasks (test_task_store.TaskStoreTests.test_task_list_returns_created_tasks) ... ok
+test_transition_is_durable_and_journaled (test_task_store.TaskStoreTests.test_transition_is_durable_and_journaled) ... ok
+
+======================================================================
+FAIL: test_a_planned_operation_runs_and_returns_a_result (test_execution_path.WorkerPathTests.test_a_planned_operation_runs_and_returns_a_result)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 235, in test_a_planned_operation_runs_and_returns_a_result
+    self.assertTrue(payload.get("ok"), payload)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: False is not true : {'ok': False, 'refused': True, 'error': "cannot read this process's ipc namespace"}
+
+======================================================================
+FAIL: test_the_worker_refuses_a_path_outside_the_workspace (test_execution_path.WorkerPathTests.test_the_worker_refuses_a_path_outside_the_workspace)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/MOMO-OS/MOMO-OS/tests/test_execution_path.py", line 259, in test_the_worker_refuses_a_path_outside_the_workspace
+    self.assertIn("escapes the workspace", payload.get("error", ""))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'escapes the workspace' not found in "cannot read this process's ipc namespace"
 
 ----------------------------------------------------------------------
-Ran 18 tests in 0.002s
+Ran 298 tests in 33.331s
 
-OK
+FAILED (failures=2)
