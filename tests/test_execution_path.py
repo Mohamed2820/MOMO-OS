@@ -127,6 +127,11 @@ def available() -> tuple[bool, str]:
             return False, f"{tool} is not installed"
     if not WORKER.exists():
         return False, f"the worker is missing at {WORKER}"
+    for entry in ("user", "pid", "mnt", "ipc", "uts", "net"):
+        try:
+            os.stat(f"/proc/self/ns/{entry}")
+        except OSError as exc:
+            return False, f"cannot inspect /proc/self/ns/{entry}: {exc.strerror}"
     probe = subprocess.run(  # noqa: B603
         ["unshare", f"--map-users={os.getuid()},{os.getuid()},1",
          f"--map-groups={os.getgid()},{os.getgid()},1", "--user", "--", "true"],
