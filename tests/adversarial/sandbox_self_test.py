@@ -24,6 +24,7 @@ import shutil
 import subprocess
 import sys
 import time
+from string import Template
 
 SCENARIO_SECONDS = 20
 MAX_PROCESSES = 64
@@ -48,10 +49,10 @@ WORKER = os.environ.get(
 
 PROBE_PREAMBLE = r'''
 import json, os, resource, signal, subprocess, sys, time
-MAX_PROC = {max_processes}
-MEM = {memory_mb} * 1024 * 1024
-SECS = {scenario_seconds}
-NOFILE = {nofile}
+MAX_PROC = ${max_processes}
+MEM = ${memory_mb} * 1024 * 1024
+SECS = ${scenario_seconds}
+NOFILE = ${nofile}
 resource.setrlimit(resource.RLIMIT_NPROC, (MAX_PROC, MAX_PROC))
 resource.setrlimit(resource.RLIMIT_AS, (MEM, MEM))
 resource.setrlimit(resource.RLIMIT_NOFILE, (NOFILE, NOFILE))
@@ -61,16 +62,16 @@ signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
 
 def apply_seccomp():
     import importlib.machinery, importlib.util
-    loader = importlib.machinery.SourceFileLoader("momo_exec_worker", {worker!r})
+    loader = importlib.machinery.SourceFileLoader("momo_exec_worker", ${worker})
     spec = importlib.util.spec_from_loader("momo_exec_worker", loader)
     module = importlib.util.module_from_spec(spec)
     loader.exec_module(module)
-    if not module.load_seccomp({denied!r}):
+    if not module.load_seccomp(${denied}):
         raise SystemExit("seccomp filter could not be installed")
     return "seccomp-loaded"
 
 def report(name, blocked, mechanism, extra=None):
-    payload = {{"scenario": name, "blocked": bool(blocked), "mechanism": mechanism}}
+    payload = {"scenario": name, "blocked": bool(blocked), "mechanism": mechanism}
     if extra:
         payload["evidence"] = extra
     print("PROBE_RESULT " + json.dumps(payload), flush=True)
@@ -199,7 +200,7 @@ def userns_ready() -> tuple[bool, str]:
     probe = ["unshare", f"--map-users={uid},{uid},1", f"--map-groups={gid},{gid},1",
              "--user", "--", sys.executable, "-c", "print('userns-ok')"]
     try:
-        done = subprocess.run(probe, capture_output=True, text=True, timeout=30)
+        done = subprocess.run(probe, capture_output=True, text=True, timeout=30)  # noqa: B603
     except (OSError, subprocess.SubprocessError) as exc:
         return False, f"{type(exc).__name__}: {exc}"
     if done.returncode == 0 and "userns-ok" in done.stdout:
@@ -249,10 +250,10 @@ def run_scenario(name: str) -> dict:
         ]
         return _run_command(name, command)
     else:
-        source = PROBE_PREAMBLE.format(
+        source = Template(PROBE_PREAMBLE).safe_substitute(
             max_processes=MAX_PROCESSES, memory_mb=MEMORY_MB,
             scenario_seconds=SCENARIO_SECONDS, nofile=NOFILE,
-            worker=os.path.abspath(WORKER), denied=list(DENY_SYSCALLS),
+            worker=repr(os.path.abspath(WORKER)), denied=repr(list(DENY_SYSCALLS)),
         ) + SCENARIOS[name] + "\n\n" + (
             "if __name__ == '__main__':\n"
             "    apply_seccomp()\n"
@@ -269,7 +270,7 @@ def run_scenario(name: str) -> dict:
 def _run_command(name: str, command: list[str]) -> dict:
     started = time.time()
     try:
-        done = subprocess.run(command, capture_output=True, text=True,
+        done = subprocess.run(command, capture_output=True, text=True,  # noqa: B603
                               timeout=SCENARIO_SECONDS + 25)
         code, out, err = done.returncode, done.stdout, done.stderr
     except subprocess.TimeoutExpired as exc:
@@ -357,7 +358,7 @@ def _write(path: str, payload: dict) -> None:
     print(json.dumps({k: payload[k] for k in ("ok", "reason", "userns") if k in payload},
                      ensure_ascii=False))
     for item in payload.get("scenarios", []):
-        print("  %-22s blocked=%-5s %s" % (item["name"], item.get("blocked"), item.get("mechanism")))
+        print(f"  {item['name']:<22} blocked={item.get('blocked')!s:<5} {item.get('mechanism')}")
 
 
 if __name__ == "__main__":
