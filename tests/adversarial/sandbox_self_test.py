@@ -252,11 +252,16 @@ def run_scenario(name: str) -> dict:
             "    run()\n"
         )
         inner = [sys.executable, "-c", source]
-    flags = ["unshare", f"--map-users={uid},{uid},1", f"--map-groups={gid},{gid},1",
-             "--user", "--propagation", "unchanged",
-             "--mount", "--pid", "--net", "--ipc", "--uts", "--fork", "--kill-child"]
     if SCENARIOS[name] == "chroot":
-        flags.insert(4, "--keep-caps")
+        # Inside its own user namespace the sandbox is root, exactly like a
+        # container: the isolation comes from the private root, not from the uid.
+        flags = ["unshare", "--user", "--map-root-user", "--keep-caps",
+                 "--propagation", "unchanged",
+                 "--mount", "--pid", "--net", "--ipc", "--uts", "--fork", "--kill-child"]
+    else:
+        flags = ["unshare", f"--map-users={uid},{uid},1", f"--map-groups={gid},{gid},1",
+                 "--user", "--propagation", "unchanged",
+                 "--mount", "--pid", "--net", "--ipc", "--uts", "--fork", "--kill-child"]
     command = flags + ["--", "timeout", "-s", "KILL", str(SCENARIO_SECONDS + 2)] + inner
     started = time.time()
     try:
