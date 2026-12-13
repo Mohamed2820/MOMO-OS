@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .momo_runtime import (
@@ -22,7 +22,7 @@ from .momo_runtime import (
 class PersistentPermissionBroker:
     """Persist grants, revocation, usage counters and authorization decisions."""
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
     APPROVAL_MODES = {"per_call", "standing_scoped", "never_allowed"}
 
     def __init__(self, database: str | Path = "/var/lib/momo/permissions.sqlite3"):
@@ -77,8 +77,22 @@ class PersistentPermissionBroker:
 
                 CREATE INDEX IF NOT EXISTS idx_grants_scope
                     ON capability_grants(subject, action, resource, risk);
+                CREATE TABLE IF NOT EXISTS grant_reservations (
+                    reservation_id TEXT PRIMARY KEY,
+                    grant_id TEXT NOT NULL,
+                    subject TEXT NOT NULL,
+                    action TEXT NOT NULL,
+                    resource TEXT NOT NULL,
+                    risk TEXT NOT NULL CHECK(risk IN ('R0','R1','R2','R3','R4')),
+                    reserved_at TEXT NOT NULL,
+                    expires_at TEXT NOT NULL,
+                    state TEXT NOT NULL CHECK(state IN ('reserved','committed','released'))
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_authorization_events_time
                     ON authorization_events(event_id DESC);
+                CREATE INDEX IF NOT EXISTS idx_reservations_state
+                    ON grant_reservations(state, expires_at);
                 """
             )
             connection.execute(f"PRAGMA user_version = {self.SCHEMA_VERSION}")
@@ -238,6 +252,211 @@ class PersistentPermissionBroker:
             self._audit(connection, request, False, reason, at=now)
             connection.commit()
         return AuthorizationDecision(False, reason)
+
+
+    @staticmethod
+    def _reservation_id(reservation_id) -> str:
+        if not isinstance(reservation_id, str) or not reservation_id.strip():
+            raise ValueError("A reservation needs a non-empty identifier")
+        return reservation_id.strip()
+
+    @staticmethod
+    def _aware(now: datetime | None) -> datetime | None:
+        if now is not None and (now.tzinfo is None or now.utcoffset() is None):
+            return None
+        return now
+
+    def _open_reservation(self, connection, reservation_id: str):
+        return connection.execute(
+            "SELECT * FROM grant_reservations WHERE reservation_id = ?", (reservation_id,)
+        ).fetchone()
+
+    @staticmethod
+    def _reservation_matches(row, fields) -> bool:
+        subject, action, resource, risk = fields
+        return (
+            row["subject"] == subject
+            and row["action"] == action
+            and row["resource"] == resource
+            and row["risk"] == risk
+        )
+
+    def reserve(
+        self,
+        request: ToolRequest,
+        reservation_id: str,
+        *,
+        ttl_seconds: int = 300,
+        now: datetime | None = None,
+    ) -> AuthorizationDecision:
+        """Take one grant use for a step, without deciding that the step started.
+
+        The reservation is idempotent by identifier: a retry that carries the same
+        identifier reuses the same grant use instead of spending another one, and a
+        step that never starts can hand the use back with `release`.
+        """
+        fields = self._request_fields(request)
+        reservation_id = self._reservation_id(reservation_id)
+        if not isinstance(ttl_seconds, int) or ttl_seconds < 1:
+            raise ValueError("A reservation needs a positive lifetime in seconds")
+        at = self._aware(now)
+        if at is None:
+            reason = "Authorization time must be timezone-aware"
+            with self._connect() as connection:
+                self._audit(connection, request, False, reason)
+            return AuthorizationDecision(False, reason)
+
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            existing = self._open_reservation(connection, reservation_id)
+            if existing is not None:
+                if not self._reservation_matches(existing, fields):
+                    reason = "Reservation identifier is bound to another request"
+                    self._audit(connection, request, False, reason, existing["grant_id"], at)
+                    connection.commit()
+                    return AuthorizationDecision(False, reason)
+                if existing["state"] == "committed":
+                    reason = "Reservation was already committed"
+                    self._audit(connection, request, False, reason, existing["grant_id"], at)
+                    connection.commit()
+                    return AuthorizationDecision(False, reason)
+                if existing["state"] == "released":
+                    reason = "Reservation was released and cannot be reused"
+                    self._audit(connection, request, False, reason, existing["grant_id"], at)
+                    connection.commit()
+                    return AuthorizationDecision(False, reason)
+                if datetime.fromisoformat(existing["expires_at"]) <= at:
+                    connection.execute(
+                        "UPDATE grant_reservations SET state = 'released' WHERE reservation_id = ?",
+                        (reservation_id,),
+                    )
+                    connection.execute(
+                        "UPDATE capability_grants SET uses = uses - 1 "
+                        "WHERE grant_id = ? AND uses > 0",
+                        (existing["grant_id"],),
+                    )
+                    reason = "Reservation expired before the step started"
+                    self._audit(connection, request, False, reason, existing["grant_id"], at)
+                    connection.commit()
+                    return AuthorizationDecision(False, reason)
+                reason = "Existing reservation is still open for this step"
+                self._audit(connection, request, True, reason, existing["grant_id"], at)
+                connection.commit()
+                return AuthorizationDecision(True, reason, existing["grant_id"])
+
+            rows = connection.execute(
+                """
+                SELECT * FROM capability_grants
+                WHERE subject = ? AND action = ? AND resource = ? AND risk = ?
+                  AND revoked = 0 AND uses < max_uses
+                ORDER BY rowid
+                """,
+                fields,
+            ).fetchall()
+            for row in rows:
+                if row["approval_mode"] not in self.APPROVAL_MODES:
+                    continue
+                if row["approval_mode"] == "never_allowed":
+                    continue
+                try:
+                    expiry = datetime.fromisoformat(row["expires_at"])
+                except ValueError:
+                    continue
+                if expiry.tzinfo is None or expiry.utcoffset() is None or expiry <= at:
+                    continue
+                updated = connection.execute(
+                    "UPDATE capability_grants SET uses = uses + 1 "
+                    "WHERE grant_id = ? AND uses < max_uses AND revoked = 0",
+                    (row["grant_id"],),
+                )
+                if updated.rowcount != 1:
+                    continue
+                connection.execute(
+                    """
+                    INSERT INTO grant_reservations(
+                        reservation_id, grant_id, subject, action, resource, risk,
+                        reserved_at, expires_at, state
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'reserved')
+                    """,
+                    (
+                        reservation_id, row["grant_id"], *fields,
+                        at.isoformat(),
+                        (at + timedelta(seconds=ttl_seconds)).isoformat(),
+                    ),
+                )
+                reason = "Reserved a matching active capability grant"
+                self._audit(connection, request, True, reason, row["grant_id"], at)
+                connection.commit()
+                return AuthorizationDecision(True, reason, row["grant_id"])
+
+            reason = "No active matching capability grant"
+            self._audit(connection, request, False, reason, at=at)
+            connection.commit()
+        return AuthorizationDecision(False, reason)
+
+    def commit(self, reservation_id: str, now: datetime | None = None) -> bool:
+        """Mark a reservation as used by a step that really started."""
+        reservation_id = self._reservation_id(reservation_id)
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = self._open_reservation(connection, reservation_id)
+            if row is None:
+                connection.commit()
+                return False
+            if row["state"] == "committed":
+                connection.commit()
+                return True
+            if row["state"] != "reserved":
+                connection.commit()
+                return False
+            connection.execute(
+                "UPDATE grant_reservations SET state = 'committed' WHERE reservation_id = ?",
+                (reservation_id,),
+            )
+            connection.commit()
+        return True
+
+    def release(self, reservation_id: str, now: datetime | None = None) -> bool:
+        """Hand a reserved use back because the step did not start."""
+        reservation_id = self._reservation_id(reservation_id)
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = self._open_reservation(connection, reservation_id)
+            if row is None:
+                connection.commit()
+                return False
+            if row["state"] == "released":
+                connection.commit()
+                return True
+            if row["state"] == "committed":
+                connection.commit()
+                return False
+            connection.execute(
+                "UPDATE grant_reservations SET state = 'released' WHERE reservation_id = ?",
+                (reservation_id,),
+            )
+            connection.execute(
+                "UPDATE capability_grants SET uses = uses - 1 WHERE grant_id = ? AND uses > 0",
+                (row["grant_id"],),
+            )
+            connection.commit()
+        return True
+
+    def reservation(self, reservation_id: str) -> dict | None:
+        reservation_id = self._reservation_id(reservation_id)
+        with self._connect() as connection:
+            row = self._open_reservation(connection, reservation_id)
+            return dict(row) if row is not None else None
+
+    def open_reservations(self, now: datetime | None = None) -> list[dict]:
+        at = self._aware(now) or datetime.now(timezone.utc)
+        with self._connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM grant_reservations WHERE state = 'reserved' AND expires_at > ? "
+                "ORDER BY reserved_at",
+                (at.isoformat(),),
+            ).fetchall()
+        return [dict(row) for row in rows]
 
     def list_events(self, limit: int = 100) -> list[dict]:
         if not isinstance(limit, int) or not 1 <= limit <= 1000:
