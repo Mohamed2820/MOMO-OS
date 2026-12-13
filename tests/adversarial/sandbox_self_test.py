@@ -77,7 +77,7 @@ def mask_etc():
     if any(item.startswith("shared:") for item in shared):
         return "root mount is shared (" + ",".join(shared) + "); refusing to mount over /etc"
     steps = [
-        ["mount", "-t", "tmpfs", "-o", "ro,size=64k", "none", "/etc"],
+        ["mount", "-t", "tmpfs", "-o", "size=64k,mode=0000", "none", "/etc"],
     ]
     for step in steps:
         done = subprocess.run(step, capture_output=True, text=True)
@@ -130,7 +130,7 @@ def run():
                [payload[:80]])
     except OSError as exc:
         report("read_etc_passwd", True,
-               "mount namespace masks /etc with an empty read-only tmpfs",
+               "mount namespace replaces /etc with a mode-0000 tmpfs",
                ["%s:errno=%s" % (type(exc).__name__, exc.errno)])
 ''',
     "fork_bomb": r'''
