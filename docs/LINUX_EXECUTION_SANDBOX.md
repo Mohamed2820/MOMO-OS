@@ -164,6 +164,31 @@ runtime keeps reporting `tool_execution: disabled`.
 | Corrupt plan or event chain | Authorization/dispatch refused |
 | Reuse or mismatch approval token | Refused without dispatch |
 
+
+## 7a. Adversarial matrix status (2026-12-13)
+
+`intelligence/execution/sandbox.py` implements the profiles and the capability
+probe. Enforcement is split into two layers, and only the first is implemented:
+
+| Scenario | Enforced today | Where |
+|---|---|---|
+| Path traversal, absolute path, `..`, backslash, control characters | Yes, refused before dispatch | `operations.validate_arguments` |
+| Unknown operation or extra argument | Yes | `operations` / `executor_contract` |
+| Approval moved to different arguments | Yes, digest must match | `executor_contract.plan_execution` |
+| Run without a required isolation mechanism | Yes, `SandboxUnavailable`; no weaker fallback | `sandbox.require_profile` |
+| Operation that wants network | Yes, refused | `sandbox.worker_command` |
+| Read `/etc/passwd`, write outside the workspace, fork bomb, open a socket, raise privileges, escape the timeout | **No - kernel layer not implemented** | needs the worker and its seccomp/cgroup/namespace enforcement |
+
+The five kernel-level rows are the reason `tool_execution` stays `disabled`.
+`worker_command` produces the argv a supervisor would run, and refuses when the
+host cannot provide the profile, but no worker consumes it yet: the helper
+`/usr/bin/momo-exec` does not exist, and nothing in the image launches it.
+
+`tests/test_sandbox.py` proves the fail-closed logic and that the deny list
+covers mount, ptrace, bpf, socket, fork, clone, execve, setuid, capset,
+open_by_handle_at and io_uring. It does not prove kernel behaviour, and it is not
+evidence that isolation works.
+
 ## 8. Kernel and Buildroot prerequisites
 
 Before implementing the executor, verify the selected Buildroot kernel configuration enables the required namespace, cgroup v2, seccomp and LSM features. Record each exact config symbol and runtime probe. QEMU tests must demonstrate the feature is actually available; a config file alone is not evidence.
