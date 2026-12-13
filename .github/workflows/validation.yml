@@ -59,3 +59,29 @@ jobs:
           MOMO_TASK_DB="$RUNNER_TEMP/momo-task-ci.sqlite3" PYTHONPATH="$GITHUB_WORKSPACE" python3 board/momo/rootfs-overlay/usr/bin/momo-task doctor
       - name: Run MOMO runtime unit tests
         run: python3 -m unittest discover -s tests -v
+
+  adversarial-sandbox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install the native seccomp dependency
+        run: sudo apt-get update && sudo apt-get install -y libseccomp-dev
+      - name: Run the adversarial sandbox self-test
+        shell: bash
+        run: |
+          set -euo pipefail
+          ulimit -u 512 || true
+          ulimit -v 4194304 || true
+          timeout --signal=KILL 300 python3 tests/adversarial/sandbox_self_test.py --json-out "$RUNNER_TEMP/momo-exec-selftest.json"
+      - name: Show the self-test result
+        if: always()
+        run: cat "$RUNNER_TEMP/momo-exec-selftest.json" || true
+      - name: Upload the self-test artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: momo-exec-selftest
+          path: ${{ runner.temp }}/momo-exec-selftest.json
+          if-no-files-found: warn
