@@ -17,32 +17,47 @@ RUNTIME_TARGET = OVERLAY / "usr/lib/momo/intelligence/runtime"
 BIN = OVERLAY / "usr/bin"
 
 
+SYNC = ROOT / "tools/sync_overlay.py"
+RUNTIME_MODULES = (
+    "momo_runtime.py",
+    "task_store.py",
+    "device_inventory.py",
+    "persistent_permission_broker.py",
+    "task_coordinator.py",
+    "orchestrator.py",
+    "approval_store.py",
+    "execution_gate.py",
+)
+
+
+def _sync(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(SYNC), *args],
+        cwd=ROOT, capture_output=True, text=True, timeout=120,
+    )
+
+
 class RuntimeOverlayIntegrationTests(unittest.TestCase):
-    def test_runtime_modules_match_the_source_of_truth(self):
-        for name in (
-            "momo_runtime.py",
-            "task_store.py",
-            "device_inventory.py",
-            "persistent_permission_broker.py",
-            "task_coordinator.py",
-            "orchestrator.py",
-            "approval_store.py",
-            "execution_gate.py",
-        ):
+    def test_overlay_mirror_is_not_tracked(self):
+        """The image mirror is generated, so git must not carry a second copy."""
+        tracked = subprocess.run(
+            ["git", "ls-files", "board/momo/rootfs-overlay/usr/lib/momo/intelligence"],
+            cwd=ROOT, capture_output=True, text=True, timeout=30,
+        )
+        if tracked.returncode != 0:
+            self.skipTest("git is unavailable in this environment")
+        self.assertEqual(tracked.stdout.strip(), "")
+
+    def test_sync_regenerates_the_mirror_from_source(self):
+        written = _sync("--write")
+        self.assertEqual(written.returncode, 0, written.stderr)
+        checked = _sync("--check")
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        for name in RUNTIME_MODULES:
             with self.subTest(module=name):
                 self.assertEqual(
                     (RUNTIME_SOURCE / name).read_text(encoding="utf-8"),
                     (RUNTIME_TARGET / name).read_text(encoding="utf-8"),
-                )
-
-    def test_execution_modules_match_the_source_of_truth(self):
-        source = ROOT / "intelligence/execution"
-        target = OVERLAY / "usr/lib/momo/intelligence/execution"
-        for name in ("__init__.py", "step_journal.py"):
-            with self.subTest(module=name):
-                self.assertEqual(
-                    (source / name).read_text(encoding="utf-8"),
-                    (target / name).read_text(encoding="utf-8"),
                 )
 
     def test_python_overlay_commands_compile(self):
