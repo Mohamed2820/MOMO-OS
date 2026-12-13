@@ -12,19 +12,6 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-
-on:
-  push:
-    branches: ["main", "foundation/**", "refactor/**"]
-  pull_request:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-jobs:
-  validate:
-    runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
