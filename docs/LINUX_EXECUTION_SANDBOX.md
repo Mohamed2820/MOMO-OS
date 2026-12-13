@@ -250,3 +250,15 @@ adversarial matrix; anything else leaves the policy closed.
 
 The worker tests carry the supervisor evidence too, and a missing
 `--namespace-inodes` is asserted to be refused.
+
+## 12. Where the worker tests may be skipped
+
+A host can hand out a user namespace and still hide this process's own namespace
+links from the worker. The integration tests therefore probe the worker itself
+before they run, and the probe result decides what happens next.
+
+Skipping is allowed in one job only: the `validate` job sets `MOMO_ALLOW_SKIP=1`,
+and every skipped test prints its own name and the reason. Every other job runs
+with the variable unset, where a worker that cannot run is a failure, never a
+skip. The `adversarial-sandbox` job also asserts that the self-test artifact
+lists no skipped scenario and exactly six blocked ones.
