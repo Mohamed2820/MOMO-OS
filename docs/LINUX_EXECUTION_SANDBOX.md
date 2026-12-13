@@ -108,6 +108,34 @@ interpreter or sandbox primitive (cgroup v2 delegation, seccomp user
 notification, Landlock) is available in that image, adopting it is a separate
 change with its own probe and evidence; none of them is assumed today.
 
+
+## 5b. Executor request contract (implemented)
+
+`intelligence/execution/executor_contract.py` defines what the runtime may ask a
+worker to do and what the host answers before anything is launched.
+
+- `ExecutionRequest`: request, task and step identifiers (bounded and pattern
+  checked), the operation id, its arguments, an optional approval digest and a
+  timezone-aware timestamp. Malformed identifiers, non-object arguments, a
+  digest that is not lowercase sha256 and a naive timestamp are refused at
+  construction.
+- `plan_execution(registry, request, policy)` returns an `ExecutionDecision`.
+  Refusal is the default: `ExecutorPolicy.enabled` is `False`, so every request
+  is answered `executor_disabled` before the operation is even looked up.
+- Refusal codes are stable strings: `executor_disabled`, `unknown_operation`,
+  `invalid_arguments`, `approval_required`, `approval_mismatch`,
+  `sandbox_profile_unavailable`.
+- A successful decision is a *plan*, not an execution: operation id, version,
+  risk, sandbox profile, canonical arguments, digest, idempotency key, timeout,
+  memory and process budget and network policy. `decision_json` renders it for
+  the audit chain.
+- An R3/R4 operation requires an approval digest that equals the digest of the
+  canonical arguments, so an approval cannot be moved to different arguments.
+
+The worker that consumes a plan, and the supervisor that owns its lifecycle, are
+still to be written. Until they exist and the adversarial matrix passes, the
+runtime keeps reporting `tool_execution: disabled`.
+
 ## 6. Reliability and recovery
 
 - Persist dispatch intent before launching a worker.
