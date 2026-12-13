@@ -6,14 +6,16 @@ checks the current task/step state, consumes the required approval or grant,
 and applies the state change inside ONE SQLite write transaction. A failure at
 any point rolls the whole operation back, including the approval consumption.
 
-Known limits (see the audit report): R0-R2 grants live in a separate
-permission database, so a grant can be consumed before the step start
-transaction. That ordering fails closed (a grant may be spent without a start,
-never a start without a grant). A process with write access to the database
-files can still bypass the gate; OS-level separation is a later milestone.
+R0-R2 grants live in a separate permission database, so the gate reserves one
+use before the step start and commits the reservation only after the start
+transaction succeeds. A failed start releases the reservation and the use goes
+back, so a refusal costs no grant; a retry reuses the same reservation. A
+process with write access to the database files can still bypass the gate;
+OS-level separation is a later milestone.
 """
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -34,6 +36,12 @@ _HIGH_RISK = frozenset({Risk.R3, Risk.R4})
 
 class AuthorizationDenied(ValueError):
     """Raised when the gate refuses to start a task or step."""
+
+
+def _reservation_id(task_id: str, step_id: str, plan_sha256: str, args_sha256: str) -> str:
+    """One deterministic reservation per step start, so a retry reuses it."""
+    material = "\x00".join((task_id, step_id, plan_sha256, args_sha256))
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
 def _utc(now: datetime | None) -> datetime:
@@ -118,15 +126,32 @@ class ExecutionGate:
             raise AuthorizationDenied("Step is not part of the validated plan")
         plan_sha256 = _plan_digest(plan)[0]
 
+        reservation = None
         if step.risk in _LOW_RISK:
-            # Grant consumption is in the permission database: it happens before
-            # the write below. A later failure burns the grant (fail closed).
-            decision = self.coordinator.authorize_step(task_id, plan, step_id)
+            # The grant use is reserved, not spent: the start below commits it and a
+            # failed start hands it back, so a refusal never costs a grant.
+            reservation = _reservation_id(task_id, step_id, plan_sha256, args_sha256)
+            decision = self.coordinator.reserve_step(
+                task_id, plan, step_id, reservation, now=at,
+            )
             if not decision.allowed:
                 raise AuthorizationDenied(decision.reason)
         elif not isinstance(approval_token, str) or not approval_token:
             raise AuthorizationDenied("R3/R4 steps require an issued approval token")
 
+        try:
+            self._start_step_locked(task_id, step, step_id, approval_token, plan_sha256,
+                                    args_sha256, at)
+        except BaseException:
+            if reservation is not None:
+                self.coordinator.permissions.release(reservation)
+            raise
+        if reservation is not None and not self.coordinator.permissions.commit(reservation):
+            raise AuthorizationDenied("The step started but its grant reservation was lost")
+        return self.coordinator.execution.get_step(task_id, step_id)
+
+    def _start_step_locked(self, task_id, step, step_id, approval_token, plan_sha256,
+                           args_sha256, at) -> None:
         with self._write() as connection:
             row = connection.execute(
                 "SELECT status FROM tasks WHERE task_id = ?", (task_id,)
@@ -158,4 +183,3 @@ class ExecutionGate:
             self.coordinator.execution._start_locked(
                 connection, task_id, step_id, False, at.isoformat(),
             )
-        return self.coordinator.execution.get_step(task_id, step_id)

@@ -63,13 +63,15 @@ class GrantReservationTests(unittest.TestCase):
         self.assertEqual(self.uses(), 0)
         self.assertEqual(self.broker.reservation("res-1")["state"], "released")
 
-    def test_a_released_reservation_cannot_be_reused(self) -> None:
+    def test_a_released_reservation_can_be_armed_again(self) -> None:
         self.broker.add_grant(self.grant)
         self.broker.reserve(self.request, "res-1", now=self.now)
         self.broker.release("res-1")
+        self.assertEqual(self.uses(), 0)
         again = self.broker.reserve(self.request, "res-1", now=self.now)
-        self.assertFalse(again.allowed)
-        self.assertEqual(again.reason, "Reservation was released and cannot be reused")
+        self.assertTrue(again.allowed, again.reason)
+        self.assertEqual(self.uses(), 1)
+        self.assertEqual(self.broker.reservation("res-1")["state"], "reserved")
 
     def test_commit_ends_the_reservation_and_blocks_reuse(self) -> None:
         self.broker.add_grant(self.grant)
