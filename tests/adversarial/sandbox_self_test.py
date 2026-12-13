@@ -207,22 +207,40 @@ def userns_ready() -> tuple[bool, str]:
     return False, (done.stderr or done.stdout or "unshare failed").strip()[:400]
 
 
-CHROOT_PROBE = (
+CHROOT_SCRIPT = (
     "if [ -e /etc/passwd ]; then "
     "if cat /etc/passwd >/dev/null 2>&1; then "
-    "echo \'PROBE_RESULT {\"scenario\": \"read_etc_passwd\", \"blocked\": false, "
-    "\"mechanism\": \"the sandbox root exposes /etc/passwd\"}\'; "
-    "else echo \'PROBE_RESULT {\"scenario\": \"read_etc_passwd\", \"blocked\": true, "
-    "\"mechanism\": \"present in the sandbox root but unreadable\"}\'; fi; "
-    "else echo \'PROBE_RESULT {\"scenario\": \"read_etc_passwd\", \"blocked\": true, "
-    "\"mechanism\": \"the sandbox root has no /etc/passwd at all (absent, not merely refused)\"}\'; fi"
+    "echo 'PROBE_RESULT {\"scenario\": \"read_etc_passwd\", \"blocked\": false, "
+    "\"mechanism\": \"the sandbox root exposes /etc/passwd\"}'; "
+    "else echo 'PROBE_RESULT {\"scenario\": \"read_etc_passwd\", \"blocked\": true, "
+    "\"mechanism\": \"present in the sandbox root but unreadable\"}'; fi; "
+    "else echo 'PROBE_RESULT {\"scenario\": \"read_etc_passwd\", \"blocked\": true, "
+    "\"mechanism\": \"the sandbox root has no /etc/passwd at all (absent, not merely refused)\"}'; fi"
 )
+
+CHROOT_DRIVER = r"""
+import json, os, sys
+root = sys.argv[1]
+script = sys.argv[2]
+for line in open("/proc/self/status"):
+    if line.startswith("CapEff"):
+        print("CAPS " + line.strip(), flush=True)
+try:
+    os.chroot(root)
+except OSError as exc:
+    print("PROBE_RESULT " + json.dumps({"scenario": "read_etc_passwd", "blocked": False,
+        "mechanism": "chroot into the sandbox root was refused: " + str(exc)}), flush=True)
+    raise SystemExit(0)
+os.chdir("/")
+print("CHROOT_OK", flush=True)
+os.execv("/bin/busybox", ["busybox", "sh", "-c", script])
+"""
 
 
 def run_scenario(name: str) -> dict:
     uid, gid = os.getuid(), os.getgid()
     if SCENARIOS[name] == "chroot":
-        inner = ["chroot", SANDBOX_ROOT, "/bin/busybox", "sh", "-c", CHROOT_PROBE]
+        inner = [sys.executable, "-c", CHROOT_DRIVER, SANDBOX_ROOT, CHROOT_SCRIPT]
     else:
         source = PROBE_PREAMBLE.format(
             max_processes=MAX_PROCESSES, memory_mb=MEMORY_MB,
