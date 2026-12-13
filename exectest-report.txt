@@ -1,21 +1,23 @@
-test_a_fork_bomb_is_capped (test_execution_path.AdversarialMatrixTests.test_a_fork_bomb_is_capped) ... ok
-test_a_run_that_outlives_its_deadline_is_killed (test_execution_path.AdversarialMatrixTests.test_a_run_that_outlives_its_deadline_is_killed) ... ok
-test_a_socket_is_refused_by_seccomp (test_execution_path.AdversarialMatrixTests.test_a_socket_is_refused_by_seccomp) ... ok
-test_privilege_escalation_is_refused (test_execution_path.AdversarialMatrixTests.test_privilege_escalation_is_refused) ... ok
-test_reading_etc_passwd_inside_the_private_root_fails (test_execution_path.AdversarialMatrixTests.test_reading_etc_passwd_inside_the_private_root_fails) ... ok
-test_write_outside_the_workspace_is_refused (test_execution_path.AdversarialMatrixTests.test_write_outside_the_workspace_is_refused) ... ok
-test_a_planned_operation_carries_its_digest_and_budget (test_execution_path.ContractTests.test_a_planned_operation_carries_its_digest_and_budget) ... ok
-test_a_risky_operation_needs_an_approval_digest (test_execution_path.ContractTests.test_a_risky_operation_needs_an_approval_digest) ... ok
-test_execution_is_disabled_by_default (test_execution_path.ContractTests.test_execution_is_disabled_by_default) ... ok
-test_unknown_profile_is_refused (test_execution_path.ContractTests.test_unknown_profile_is_refused) ... ok
-test_a_host_without_the_matrix_stays_closed (test_execution_path.PolicyGateTests.test_a_host_without_the_matrix_stays_closed) ... ok
-test_a_passed_matrix_opens_only_the_named_profiles (test_execution_path.PolicyGateTests.test_a_passed_matrix_opens_only_the_named_profiles) ... ok
-test_a_planned_operation_runs_and_returns_a_result (test_execution_path.WorkerPathTests.test_a_planned_operation_runs_and_returns_a_result) ... ok
-test_the_planner_refuses_an_absolute_path (test_execution_path.WorkerPathTests.test_the_planner_refuses_an_absolute_path) ... ok
-test_the_worker_refuses_a_path_outside_the_workspace (test_execution_path.WorkerPathTests.test_the_worker_refuses_a_path_outside_the_workspace) ... ok
-test_the_worker_refuses_without_supervisor_evidence (test_execution_path.WorkerPathTests.test_the_worker_refuses_without_supervisor_evidence) ... ok
+test_full_command_parses (test_momo_exec.ArgumentParsingTests.test_full_command_parses) ... ok
+test_missing_required_flag_is_rejected (test_momo_exec.ArgumentParsingTests.test_missing_required_flag_is_rejected) ... ok
+test_operation_mismatch_is_rejected (test_momo_exec.ArgumentParsingTests.test_operation_mismatch_is_rejected) ... ok
+test_shell_style_operation_is_rejected (test_momo_exec.ArgumentParsingTests.test_shell_style_operation_is_rejected) ... ok
+test_unknown_namespace_is_rejected (test_momo_exec.ArgumentParsingTests.test_unknown_namespace_is_rejected) ... ok
+test_unknown_option_is_rejected (test_momo_exec.ArgumentParsingTests.test_unknown_option_is_rejected) ... ok
+test_absolute_and_traversal_paths_are_refused (test_momo_exec.ContainmentTests.test_absolute_and_traversal_paths_are_refused) ... ok
+test_listing_is_sorted_and_bounded (test_momo_exec.ContainmentTests.test_listing_is_sorted_and_bounded) ... ok
+test_read_is_bounded_and_hashed (test_momo_exec.ContainmentTests.test_read_is_bounded_and_hashed) ... ok
+test_symlink_out_of_the_workspace_is_refused (test_momo_exec.ContainmentTests.test_symlink_out_of_the_workspace_is_refused) ... ok
+test_sys_info_does_not_touch_the_workspace (test_momo_exec.ContainmentTests.test_sys_info_does_not_touch_the_workspace) ... ok
+test_unknown_operation_is_refused (test_momo_exec.ContainmentTests.test_unknown_operation_is_refused) ... ok
+test_every_missing_namespace_is_refused (test_momo_exec.PreflightTests.test_every_missing_namespace_is_refused) ... ok
+test_missing_seccomp_is_refused (test_momo_exec.PreflightTests.test_missing_seccomp_is_refused) ... ok
+test_missing_supervisor_evidence_is_refused (test_momo_exec.PreflightTests.test_missing_supervisor_evidence_is_refused) ... ok
+test_read_only_profile_cannot_declare_writable_paths (test_momo_exec.PreflightTests.test_read_only_profile_cannot_declare_writable_paths) ... ok
+test_relative_or_dirty_writable_path_is_refused (test_momo_exec.PreflightTests.test_relative_or_dirty_writable_path_is_refused) ... ok
+test_root_is_refused (test_momo_exec.PreflightTests.test_root_is_refused) ... ok
 
 ----------------------------------------------------------------------
-Ran 16 tests in 7.291s
+Ran 18 tests in 0.002s
 
 OK

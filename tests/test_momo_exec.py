@@ -20,10 +20,12 @@ BASE_ARGV = [
     "--idempotency-key", "k" * 64,
     "--operation", "fs.read",
     "--arguments-sha256", "d" * 64,
+    "--namespace-inodes", "user=11,pid=12,mnt=13,ipc=14,uts=15,net=16",
     "--read-only-root",
     "--", "fs.read", "--arg-path", "docs/SRS.md",
 ]
-GOOD_NS = {name: 1 for name in momo_exec.NS_ENTRIES}
+# The supervisor's own inodes, distinct from this process's.
+GOOD_NS = {name: 100 + index for index, name in enumerate(momo_exec.NS_ENTRIES)}
 
 
 def config(**overrides):
@@ -89,6 +91,14 @@ class PreflightTests(unittest.TestCase):
             with self.subTest(namespace=entry):
                 with self.assertRaises(momo_exec.Refused):
                     momo_exec.preflight(config(), uid=1000, namespaces=namespaces, seccomp_available=True)
+
+    def test_missing_supervisor_evidence_is_refused(self):
+        argv = [item for item in BASE_ARGV]
+        index = argv.index("--namespace-inodes")
+        del argv[index:index + 2]
+        with self.assertRaises(momo_exec.Refused):
+            momo_exec.preflight(momo_exec.parse_args(argv), uid=1000,
+                                namespaces=GOOD_NS, seccomp_available=True)
 
     def test_read_only_profile_cannot_declare_writable_paths(self):
         with self.assertRaises(momo_exec.Refused):
