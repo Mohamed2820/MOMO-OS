@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from intelligence.autonomy.policy import WorkerError
@@ -21,7 +21,7 @@ from intelligence.autonomy.task_gate import (
 )
 
 OWNER = "Mohamed2820"
-PLAN_TIME = datetime(2026, 12, 14, 0, 0, tzinfo=timezone.utc)
+PLAN_TIME = datetime(2026, 12, 14, 0, 0, tzinfo=UTC)
 
 
 def task(**overrides):
@@ -62,7 +62,7 @@ class PlanTests(unittest.TestCase):
         with self.assertRaises(WorkerError):
             plan_for_task(task(files_in_scope=[]))
         with self.assertRaises(WorkerError):
-            plan_for_task(task(files_in_scope=["tests/x%d.py" % index for index in range(9)]))
+            plan_for_task(task(files_in_scope=[f"tests/x{index}.py" for index in range(9)]))
 
     def test_changing_the_scope_changes_the_digest(self) -> None:
         one = plan_for_task(task())
@@ -189,7 +189,7 @@ class OpenTaskTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "journal.jsonl"
             plan = plan_for_task(task())
-            plan, approval, journal = open_task(
+            plan, approval, _journal = open_task(
                 task(),
                 comments=[comment(OWNER, "approved " + plan["digest"], PLAN_TIME + timedelta(minutes=5))],
                 labels=[],
