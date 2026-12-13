@@ -55,9 +55,12 @@ def parse_task_issue(issue: dict[str, Any]) -> dict[str, Any]:
 
     files: list[str] = []
     for line in sections["Files in Scope"].splitlines():
-        match = re.fullmatch(r"[ \t]*[-*][ \t]+([A-Za-z0-9._/-]+)[ \t]*", line)
+        match = re.fullmatch(r"[ \t]*[-*][ \t]+`?([A-Za-z0-9._/-]+)`?[ \t]*", line)
         if not match:
-            raise WorkerError("Files in Scope must list exact repository paths, one per bullet")
+            raise WorkerError(
+                "Files in Scope must list exact repository paths, one per bullet, "
+                "optionally wrapped in backticks"
+            )
         path = match.group(1)
         if not _allowed(path):
             raise WorkerError("Task scope contains a path prohibited by Stage 1: " + path)
