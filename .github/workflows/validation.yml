@@ -34,7 +34,7 @@ jobs:
           grep -q "Do not" docs/SECURITY.md
           echo "Repository validation passed."
       - name: Install native security test dependency
-        run: sudo apt-get update && sudo apt-get install -y libseccomp-dev
+        run: sudo apt-get update && sudo apt-get install -y libseccomp-dev busybox-static
       - name: Install schema validation dependency
         run: python3 -m pip install -r requirements-dev.txt
       - name: Generate the Buildroot runtime mirror
