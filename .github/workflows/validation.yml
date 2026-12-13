@@ -91,9 +91,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Hand the runner a cgroup it may create children in, the way an
+          # appliance delegates one at boot. The runtime then uses its direct
+          # backend; systemd is only the fallback and is not trusted here.
+          sudo mkdir -p /sys/fs/cgroup/momo-ci
+          sudo chown "$(id -u):$(id -g)" /sys/fs/cgroup/momo-ci
           # No MOMO_ALLOW_SKIP here on purpose: this job must show the kernel
           # enforcing the memory limit and refusing the extra processes, or fail.
-          timeout --signal=KILL 300 python3 -m unittest tests.test_cgroups -v
+          MOMO_CGROUP_ROOT=/sys/fs/cgroup/momo-ci \
+            timeout --signal=KILL 300 python3 -m unittest tests.test_cgroups -v
       - name: Run the execution path integration tests
         shell: bash
         run: |
