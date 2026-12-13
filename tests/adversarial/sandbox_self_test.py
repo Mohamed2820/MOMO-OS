@@ -252,12 +252,12 @@ def run_scenario(name: str) -> dict:
             "    run()\n"
         )
         inner = [sys.executable, "-c", source]
-    command = [
-        "unshare", f"--map-users={uid},{uid},1", f"--map-groups={gid},{gid},1",
-        "--user", "--propagation", "unchanged",
-        "--mount", "--pid", "--net", "--ipc", "--uts", "--fork", "--kill-child",
-        "--", "timeout", "-s", "KILL", str(SCENARIO_SECONDS + 2),
-    ] + inner
+    flags = ["unshare", f"--map-users={uid},{uid},1", f"--map-groups={gid},{gid},1",
+             "--user", "--propagation", "unchanged",
+             "--mount", "--pid", "--net", "--ipc", "--uts", "--fork", "--kill-child"]
+    if SCENARIOS[name] == "chroot":
+        flags.insert(4, "--keep-caps")
+    command = flags + ["--", "timeout", "-s", "KILL", str(SCENARIO_SECONDS + 2)] + inner
     started = time.time()
     try:
         done = subprocess.run(command, capture_output=True, text=True,
