@@ -127,7 +127,8 @@
   function refresh() {
     get("/api/terminal/state", function (status, payload) {
       if (status !== 200 || !payload) { return; }
-      write(nodes.state, payload.limits_available ? "جاهز" : "الحدود مش متاحة");
+      write(nodes.state, !payload.isolation_available ? "العزل مش متاح"
+        : (payload.limits_available ? "جاهز" : "الحدود مش متاحة"));
       renderPending(payload.pending);
     });
     get("/api/terminal/log?limit=20", function (status, payload) {
