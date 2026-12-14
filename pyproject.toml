@@ -9,7 +9,7 @@ description = "MOMO OS — AI-native, device-adaptive mobile computing platform 
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Proprietary — see docs/LICENSING.md" }
-dependencies = ["jsonschema>=4.22,<5"]
+dependencies = ["jsonschema>=4.22,<5", "cryptography>=42"]
 
 [tool.setuptools]
 packages = ["intelligence", "intelligence.runtime", "intelligence.execution", "intelligence.security", "intelligence.autonomy", "intelligence.providers", "intelligence.net", "intelligence.terminal", "intelligence.ui", "platform_adapters"]
