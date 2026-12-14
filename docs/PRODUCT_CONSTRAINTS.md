@@ -167,3 +167,15 @@ The gallery reads the same file area the file manager does, and nothing else:
 - a file larger than thirty-two megabytes is refused rather than streamed, and
   the content security policy allows media from this origin only;
 - nothing is uploaded, nothing is transcoded, and nothing leaves the device.
+
+## 13. The device screen
+
+The settings screen reports the machine it runs on, and nothing about it leaves
+the device:
+
+- the file area's used and free space, and how many files it holds, counted
+  within a bound rather than by trusting an index;
+- the network interfaces the kernel lists, and whether each one is up, read from
+  `/sys/class/net` and never by opening a socket;
+- the battery, when the kernel reports one;
+- no connection is opened to produce any of these numbers.
