@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOMO — التيرمينال</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="bar">
+    <h1>التيرمينال</h1>
+    <span class="pill" id="state">جاهز</span>
+  </div>
+
+  <div class="card">
+    <h2>الأمر</h2>
+    <div class="address">
+      <input id="command" type="text" dir="ltr" autocomplete="off" spellcheck="false"
+             placeholder="ls -la">
+      <button id="run" type="button">نفّذ</button>
+    </div>
+    <p class="value" id="note">
+      شل حقيقي جوه مجلد الشغل وبحدود موارد مفروضة. الأوامر اللي بتلمس الشبكة أو
+      بتحاول تكتب بره المجلد مش بتتنفّذ لوحدها: بتستنى موافقتك هنا. أوامر تغيير
+      النظام نفسه (صلاحيات، تركيب أقراص، إطفاء) مرفوضة دايمًا.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>الموافقات المستنية</h2>
+    <ul class="list" id="pending"></ul>
+  </div>
+
+  <div class="card">
+    <h2>الخرج</h2>
+    <pre class="reader note-text" id="output">اكتب أمر ونفّذه.</pre>
+  </div>
+
+  <div class="card">
+    <h2>سجل الأوامر (محلي بس)</h2>
+    <ul class="list" id="log"></ul>
+  </div>
+
+  <div class="bar nav">
+    <a href="/">الرئيسية</a>
+    <a href="/files">الملفات</a>
+    <a href="/clock">الوقت</a>
+    <a href="/browser">المتصفح</a>
+  </div>
+
+  <script src="/terminal.js"></script>
+</body>
+</html>

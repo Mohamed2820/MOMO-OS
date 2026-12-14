@@ -166,3 +166,43 @@ footer.bar {
   max-height: 60vh;
   overflow-y: auto;
 }
+
+/* The terminal: output in a fixed-width block, and an approval shows its
+   buttons on the same row as the command that is waiting. */
+pre.reader {
+  margin: 0;
+  padding: 12px;
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid #21262d;
+  border-radius: 12px;
+  background: #0b0f14;
+  color: #c9d1d9;
+  font-family: "DejaVu Sans Mono", "Droid Sans Mono", monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: left;
+  direction: ltr;
+}
+
+.row button {
+  margin: 0 8px 0 0;
+  padding: 6px 12px;
+  border: 1px solid #2f81f7;
+  border-radius: 10px;
+  background: transparent;
+  color: #2f81f7;
+  font: inherit;
+  font-size: 13px;
+}
+
+/* A message from the interface itself reads right to left; command output does
+   not, because a shell prints in the language of the command it ran. */
+pre.reader.note-text {
+  direction: rtl;
+  text-align: right;
+  font-family: "Noto Kufi Arabic", "Droid Arabic Kufi", "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+}

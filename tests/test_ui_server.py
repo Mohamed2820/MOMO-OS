@@ -301,6 +301,110 @@ class BrowserRouteTests(unittest.TestCase):
             payload = json.loads(response.read().decode("utf-8"))
         self.assertEqual(payload["history"][0]["url"], "https://example.com/")
 
+class FakeTerminal:
+    """A terminal that answers without a shell, for the interface tests."""
+
+    def __init__(self) -> None:
+        self.submitted: list[str] = []
+        self.answered: list[tuple[str, bool]] = []
+
+    def state(self) -> dict[str, object]:
+        return {"workspace": "/tmp/work", "limits": {"memory_bytes": 1, "pids": 2},
+                "limits_available": True, "backend": "direct", "backend_detail": "test",
+                "session": "idle", "pending": []}
+
+    def submit(self, command: str) -> dict[str, object]:
+        self.submitted.append(command)
+        if "curl" in command:
+            return {"status": "approval", "approval_id": "appr-1", "category": "network",
+                    "reason": "curl reaches the network"}
+        return {"status": "ran", "output": "hello\n", "exit_code": 0, "truncated": False,
+                "timed_out": False, "duration_ms": 3}
+
+    def approve(self, approval_id: str) -> dict[str, object]:
+        self.answered.append((approval_id, True))
+        return {"status": "ran", "output": "approved\n", "exit_code": 0, "truncated": False,
+                "timed_out": False, "duration_ms": 3}
+
+    def deny(self, approval_id: str) -> dict[str, object]:
+        self.answered.append((approval_id, False))
+        return {"status": "denied", "approval_id": approval_id}
+
+    def recent(self, limit: int = 50) -> list[dict[str, object]]:
+        return [{"command": "echo hi", "ran": True, "exit_code": 0}][:limit]
+
+
+class TerminalUiTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.terminal = FakeTerminal()
+        self.server = UiServer(port=0, terminal=self.terminal)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.thread.join(timeout=5)
+
+    def post(self, path: str, body: dict[str, object], header: bool = True):
+        request = urllib.request.Request(
+            self.server.url.rstrip("/") + path,
+            data=json.dumps(body).encode("utf-8"), method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        if header:
+            request.add_header("X-MOMO-Terminal", "1")
+        return urllib.request.urlopen(request, timeout=10)
+
+    def test_the_terminal_page_is_arabic_and_right_to_left(self) -> None:
+        with urllib.request.urlopen(self.server.url.rstrip("/") + "/terminal", timeout=10) as response:
+            body = response.read().decode("utf-8")
+        self.assertIn('dir="rtl"', body)
+        self.assertIn("الموافقات المستنية", body)
+
+    def test_a_write_without_the_page_header_is_refused(self) -> None:
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            self.post("/api/terminal/exec", {"command": "echo hi"}, header=False)
+        self.assertEqual(caught.exception.code, 403)
+        self.assertEqual(self.terminal.submitted, [])
+
+    def test_an_allowed_command_runs_through_the_route(self) -> None:
+        with self.post("/api/terminal/exec", {"command": "echo hi"}) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["status"], "ran")
+        self.assertEqual(self.terminal.submitted, ["echo hi"])
+
+    def test_a_command_needing_approval_comes_back_as_a_request(self) -> None:
+        with self.post("/api/terminal/exec", {"command": "curl https://example.com"}) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["status"], "approval")
+        self.assertEqual(payload["approval_id"], "appr-1")
+
+    def test_an_approval_route_runs_the_command(self) -> None:
+        with self.post("/api/terminal/approve", {"id": "appr-1", "allow": True}) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["status"], "ran")
+        self.assertEqual(self.terminal.answered, [("appr-1", True)])
+
+    def test_a_denial_route_runs_nothing(self) -> None:
+        with self.post("/api/terminal/approve", {"id": "appr-1", "allow": False}) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["status"], "denied")
+        self.assertEqual(self.terminal.answered, [("appr-1", False)])
+
+    def test_an_empty_command_is_a_bad_request(self) -> None:
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            self.post("/api/terminal/exec", {"command": "   "})
+        self.assertEqual(caught.exception.code, 400)
+
+    def test_the_state_and_log_routes_answer(self) -> None:
+        base = self.server.url.rstrip("/")
+        with urllib.request.urlopen(base + "/api/terminal/state", timeout=10) as response:
+            state = json.loads(response.read().decode("utf-8"))
+        with urllib.request.urlopen(base + "/api/terminal/log?limit=5", timeout=10) as response:
+            log = json.loads(response.read().decode("utf-8"))
+        self.assertTrue(state["limits_available"])
+        self.assertEqual(log["entries"][0]["command"], "echo hi")
+
 
 if __name__ == "__main__":
     unittest.main()
