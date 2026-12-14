@@ -28,6 +28,7 @@ from intelligence.net.fetch import FetchRefused
 from intelligence.terminal.service import TerminalService
 from intelligence.ui.apps import AppError, FilesService, clock_state
 from intelligence.ui.browser import Browser
+from intelligence.ui.settings import SettingsError, SettingsService
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 LOOPBACK = "127.0.0.1"
@@ -41,7 +42,8 @@ SECURITY_HEADERS = {
     "Cross-Origin-Opener-Policy": "same-origin",
 }
 PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html",
-         "/browser": "browser.html", "/terminal": "terminal.html"}
+         "/browser": "browser.html", "/terminal": "terminal.html",
+         "/settings": "settings.html"}
 MAX_BODY = 8192
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -49,6 +51,11 @@ CONTENT_TYPES = {
     ".js": "text/javascript; charset=utf-8",
     ".json": "application/json; charset=utf-8",
 }
+
+
+def _text(value: object) -> str | None:
+    """A form value as text, or None when the field was not sent at all."""
+    return value if isinstance(value, str) else None
 
 
 class UiUnavailable(RuntimeError):
@@ -124,6 +131,12 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.OK,
                        {"history": [visit.as_json() for visit in self.server.browser.history]})
             return
+        if route == "/api/settings/state":
+            try:
+                self._json(HTTPStatus.OK, self.server.settings.state().as_json())
+            except SettingsError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "detail": str(error)})
+            return
         if route == "/api/terminal/state":
             self._json(HTTPStatus.OK, self.server.terminal.state())
             return
@@ -166,7 +179,7 @@ class _Handler(BaseHTTPRequestHandler):
         origin cannot send that header without a preflight this server never
         answers.
         """
-        if self.headers.get("X-MOMO-Terminal") != "1":
+        if self.headers.get("X-MOMO-Terminal") != "1" and self.headers.get("X-MOMO-Write") != "1":
             return False
         origin = (self.headers.get("Origin") or "").rstrip("/")
         host = self.headers.get("Host") or ""
@@ -195,6 +208,27 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.FORBIDDEN, {"error": "not_allowed"})
             return
         body = self._body()
+        if route == "/api/settings/save":
+            try:
+                stored = self.server.settings.save(
+                    provider=_text(body.get("provider")),
+                    model=_text(body.get("model")),
+                    zone=_text(body.get("zone")),
+                    key=_text(body.get("key")),
+                )
+            except SettingsError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, stored.as_json())
+            return
+        if route == "/api/settings/clear-key":
+            try:
+                stored = self.server.settings.clear_key(_text(body.get("provider")))
+            except SettingsError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, stored.as_json())
+            return
         if route == "/api/terminal/exec":
             command = body.get("command")
             if not isinstance(command, str) or not command.strip():
@@ -222,7 +256,8 @@ class UiServer:
                  state: UiState | None = None,
                  files: FilesService | None = None,
                  browser: Browser | None = None,
-                 terminal: TerminalService | None = None) -> None:
+                 terminal: TerminalService | None = None,
+                 settings: SettingsService | None = None) -> None:
         if host != LOOPBACK:
             raise UiUnavailable(
                 f"the interface binds {LOOPBACK} only; refusing to serve on {host!r}"
@@ -231,11 +266,13 @@ class UiServer:
         self.files = files or FilesService()
         self.browser = browser or Browser()
         self.terminal = terminal or TerminalService()
+        self.settings = settings or SettingsService()
         self._server = ThreadingHTTPServer((host, port), _Handler)
         self._server.state = self.state  # type: ignore[attr-defined]
         self._server.files = self.files  # type: ignore[attr-defined]
         self._server.browser = self.browser  # type: ignore[attr-defined]
         self._server.terminal = self.terminal  # type: ignore[attr-defined]
+        self._server.settings = self.settings  # type: ignore[attr-defined]
 
     @property
     def address(self) -> tuple[str, int]:
