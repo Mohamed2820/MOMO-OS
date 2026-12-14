@@ -2,20 +2,27 @@
 from __future__ import annotations
 
 import json
+import tempfile
 import threading
 import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
 
+from intelligence.ui.apps import AppError, FilesService, clock_state
 from intelligence.ui.server import ASSETS, UiServer, UiUnavailable, build_state
 
 
 class UiServerTests(unittest.TestCase):
     def setUp(self) -> None:
+        self._temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temp.cleanup)
         self.state = build_state(provider="groq", model="openai/gpt-oss-120b",
                                  sandbox={"cgroup_backend": "direct"})
-        self.server = UiServer(port=0, state=self.state)
+        self.root = Path(self._temp.name)
+        (self.root / "notes.txt").write_text("hello", encoding="utf-8")
+        (self.root / "sub").mkdir()
+        self.server = UiServer(port=0, state=self.state, files=FilesService(self.root))
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
 
@@ -103,6 +110,113 @@ class OldWebViewCompatibilityTests(unittest.TestCase):
         markup = (ASSETS / "index.html").read_text(encoding="utf-8")
         self.assertTrue(markup.lstrip().lower().startswith("<!doctype html>"))
         self.assertNotIn("type=\"module\"", markup)
+
+
+class FileServiceTests(unittest.TestCase):
+    """The file application lists one box and cannot leave it."""
+
+    def setUp(self) -> None:
+        self._temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temp.cleanup)
+        self.root = Path(self._temp.name)
+        (self.root / "keep.txt").write_text("hello", encoding="utf-8")
+        (self.root / "folder").mkdir()
+        (self.root / "folder" / "inner.txt").write_text("x", encoding="utf-8")
+        self.service = FilesService(self.root)
+
+    def test_it_lists_files_and_directories(self) -> None:
+        names = {entry.name: entry.kind for entry in self.service.listing()}
+        self.assertEqual(names["keep.txt"], "file")
+        self.assertEqual(names["folder"], "dir")
+
+    def test_it_descends_into_a_subdirectory(self) -> None:
+        entries = self.service.listing("folder")
+        self.assertEqual([entry.name for entry in entries], ["inner.txt"])
+
+    def test_a_parent_path_is_refused(self) -> None:
+        for attempt in ("..", "../..", "folder/../../etc"):
+            with self.subTest(attempt=attempt):
+                with self.assertRaises(AppError):
+                    self.service.listing(attempt)
+
+    def test_an_absolute_path_is_refused(self) -> None:
+        with self.assertRaises(AppError):
+            self.service.listing("/etc")
+
+    def test_a_symlink_out_of_the_box_is_shown_but_not_followed(self) -> None:
+        link = self.root / "escape"
+        try:
+            link.symlink_to("/etc")
+        except OSError:
+            self.skipTest("this host cannot create a symlink")
+        kinds = {entry.name: entry.kind for entry in self.service.listing()}
+        self.assertEqual(kinds["escape"], "link")
+
+    def test_a_missing_directory_is_not_found(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            self.service.listing("nope")
+
+
+class ClockTests(unittest.TestCase):
+    def test_the_host_time_is_reported_in_utc(self) -> None:
+        state = clock_state(now=0, zone="Africa/Cairo")
+        self.assertEqual(state["epoch"], 0)
+        self.assertEqual(state["zone"], "Africa/Cairo")
+        self.assertEqual(state["offset_seconds"], 7200)
+        self.assertTrue(state["local"].startswith("1970-01-01T02:00:00"))
+
+    def test_an_unknown_zone_falls_back_to_utc(self) -> None:
+        state = clock_state(now=0, zone="Mars/Olympus")
+        self.assertEqual(state["zone"], "UTC")
+        self.assertEqual(state["offset_seconds"], 0)
+
+
+class ApplicationRouteTests(unittest.TestCase):
+    """The applications answer over HTTP, and the pages are RTL."""
+
+    def setUp(self) -> None:
+        self._temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temp.cleanup)
+        root = Path(self._temp.name)
+        (root / "doc.txt").write_text("abc", encoding="utf-8")
+        self.server = UiServer(port=0, files=FilesService(root))
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.thread.join(timeout=5)
+
+    def get(self, path: str):
+        return urllib.request.urlopen(self.server.url.rstrip("/") + path, timeout=10)
+
+    def test_the_files_page_is_rtl_and_names_the_application(self) -> None:
+        with self.get("/files") as response:
+            body = response.read().decode("utf-8")
+        self.assertIn('dir="rtl"', body)
+        self.assertIn("الملفات", body)
+
+    def test_the_clock_page_is_rtl_and_names_the_application(self) -> None:
+        with self.get("/clock") as response:
+            body = response.read().decode("utf-8")
+        self.assertIn('dir="rtl"', body)
+        self.assertIn("الوقت والتاريخ", body)
+
+    def test_the_files_api_returns_the_listing(self) -> None:
+        with self.get("/api/files") as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual([entry["name"] for entry in payload["entries"]], ["doc.txt"])
+
+    def test_the_files_api_refuses_an_escape(self) -> None:
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            self.get("/api/files?path=..%2F..%2Fetc")
+        self.assertEqual(caught.exception.code, 400)
+
+    def test_the_clock_api_answers_with_a_zone(self) -> None:
+        with self.get("/api/clock?zone=Africa/Cairo") as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["zone"], "Africa/Cairo")
+        self.assertIn("utc", payload)
 
 
 if __name__ == "__main__":
