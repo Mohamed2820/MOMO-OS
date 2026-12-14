@@ -12,7 +12,7 @@ license = { text = "Proprietary — see docs/LICENSING.md" }
 dependencies = ["jsonschema>=4.22,<5"]
 
 [tool.setuptools]
-packages = ["intelligence", "intelligence.runtime", "intelligence.execution", "intelligence.security", "intelligence.autonomy", "intelligence.providers", "intelligence.ui", "platform_adapters"]
+packages = ["intelligence", "intelligence.runtime", "intelligence.execution", "intelligence.security", "intelligence.autonomy", "intelligence.providers", "intelligence.net", "intelligence.terminal", "intelligence.ui", "platform_adapters"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
