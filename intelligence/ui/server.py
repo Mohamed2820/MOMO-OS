@@ -31,6 +31,8 @@ from intelligence.net.fetch import FetchRefused
 from intelligence.terminal.service import TerminalService
 from intelligence.ui.apps import AppError, FilesService, clock_state
 from intelligence.ui.browser import Browser
+from intelligence.ui.calculator import CalculatorError
+from intelligence.ui.calculator import evaluate as calculate
 from intelligence.ui.calendar import CalendarError, CalendarService
 from intelligence.ui.camera import CameraError, CameraService
 from intelligence.ui.contacts import ContactsError, ContactsService
@@ -56,7 +58,7 @@ PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html",
          "/browser": "browser.html", "/terminal": "terminal.html",
          "/settings": "settings.html", "/mail": "mail.html", "/media": "media.html",
          "/notices": "notices.html", "/calendar": "calendar.html",
-         "/contacts": "contacts.html", "/camera": "camera.html"}
+         "/contacts": "contacts.html", "/camera": "camera.html", "/calculator": "calculator.html"}
 MAX_BODY = 8192
 # A still arrives as a base64 data URL, so this one route reads more than a form.
 MAX_CAPTURE_BODY = 12 * 1024 * 1024
@@ -422,6 +424,15 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
                 return
             self._json(HTTPStatus.OK, {"removed": removed})
+            return
+        if route == "/api/calculator":
+            expression = _text(body.get("expression")) or ""
+            try:
+                result = calculate(expression)
+            except CalculatorError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, {"expression": expression, "result": result})
             return
         if route == "/api/camera/capture":
             try:
