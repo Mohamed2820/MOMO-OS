@@ -44,3 +44,26 @@ The Linux runtime and the terminal sit on top of a device that already works.
 They are enabled when the device can support them, and the core product runs
 without them. A device that cannot host the layer is a supported device with
 fewer features, not an unsupported one.
+
+## 6. Network rules for the browser
+
+The browser is the first component that needs the network, so the rules live in
+`intelligence/net/policy.py` and every caller shares them:
+
+- **User-initiated navigation only.** Nothing loads an address the person did
+  not ask for, and the intelligence layer has no path into the browser that
+  skips the same call the interface makes.
+- **No local or private addresses, ever.** Loopback, private ranges, link-local,
+  carrier-grade NAT, multicast, reserved and unspecified addresses are refused,
+  and a host is refused when *any* address it resolves to is one of those. A
+  redirect is checked again, so a public host cannot bounce a request into the
+  device.
+- **No `file://` or any other scheme.** `http` and `https` only, on the ordinary
+  web ports.
+- **Nothing that arrives is executed.** Responses are capped in bytes, only
+  textual page types are accepted, and the reader strips script, style and
+  markup before anything is shown.
+- **No automatic downloads.** Downloads are not implemented in this version;
+  when they arrive they go to the isolated file area and are never executed.
+- **History stays on the device, in memory, bounded.** It is never written to
+  disk and never sent anywhere.

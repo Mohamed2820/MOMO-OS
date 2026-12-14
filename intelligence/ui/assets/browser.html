@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOMO — المتصفح</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="bar">
+    <h1>المتصفح</h1>
+    <span class="pill" id="state">جاهز</span>
+  </div>
+
+  <div class="card">
+    <h2>العنوان</h2>
+    <div class="address">
+      <input id="url" type="text" inputmode="url" dir="ltr" placeholder="https://example.com">
+      <button id="go" type="button">اذهب</button>
+    </div>
+    <p class="value" id="note">
+      التنقل بمبادرة منك بس. مفيش تحميل تلقائي، ومفيش وصول لعناوين محلية أو خاصة،
+      ومفيش file://، والتنزيلات مش مفعّلة في النسخة دي.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2 id="title">الصفحة</h2>
+    <div class="reader" id="text">اكتب عنوان وابدأ.</div>
+  </div>
+
+  <div class="card">
+    <h2>السجل (محلي بس)</h2>
+    <ul class="list" id="history"></ul>
+  </div>
+
+  <div class="bar nav">
+    <a href="/">الرئيسية</a>
+    <a href="/files">الملفات</a>
+    <a href="/clock">الوقت</a>
+    <span>قراءة فقط</span>
+  </div>
+
+  <script src="/browser.js"></script>
+</body>
+</html>

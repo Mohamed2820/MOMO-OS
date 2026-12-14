@@ -24,7 +24,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from intelligence.net.fetch import FetchRefused
 from intelligence.ui.apps import AppError, FilesService, clock_state
+from intelligence.ui.browser import Browser
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 LOOPBACK = "127.0.0.1"
@@ -37,7 +39,8 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Opener-Policy": "same-origin",
 }
-PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html"}
+PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html",
+         "/browser": "browser.html"}
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -102,6 +105,23 @@ class _Handler(BaseHTTPRequestHandler):
         if route == "/api/clock":
             self._json(HTTPStatus.OK, clock_state(zone=query.get("zone", [None])[0]))
             return
+        if route == "/api/browse":
+            address = query.get("url", [""])[0]
+            if not address:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "no_address"})
+                return
+            try:
+                page = self.server.browser.navigate(address)
+            except FetchRefused as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "detail": str(error)})
+                return
+            self._json(HTTPStatus.OK, {"url": page.url, "title": page.title,
+                                       "text": page.text, "truncated": page.truncated})
+            return
+        if route == "/api/history":
+            self._json(HTTPStatus.OK,
+                       {"history": [visit.as_json() for visit in self.server.browser.history]})
+            return
         if route == "/api/files":
             relative = query.get("path", [""])[0]
             try:
@@ -130,16 +150,19 @@ class UiServer:
 
     def __init__(self, host: str = LOOPBACK, port: int = 0,
                  state: UiState | None = None,
-                 files: FilesService | None = None) -> None:
+                 files: FilesService | None = None,
+                 browser: Browser | None = None) -> None:
         if host != LOOPBACK:
             raise UiUnavailable(
                 f"the interface binds {LOOPBACK} only; refusing to serve on {host!r}"
             )
         self.state = state or UiState()
         self.files = files or FilesService()
+        self.browser = browser or Browser()
         self._server = ThreadingHTTPServer((host, port), _Handler)
         self._server.state = self.state  # type: ignore[attr-defined]
         self._server.files = self.files  # type: ignore[attr-defined]
+        self._server.browser = self.browser  # type: ignore[attr-defined]
 
     @property
     def address(self) -> tuple[str, int]:
