@@ -32,6 +32,7 @@ from intelligence.terminal.service import TerminalService
 from intelligence.ui.apps import AppError, FilesService, clock_state
 from intelligence.ui.browser import Browser
 from intelligence.ui.calendar import CalendarError, CalendarService
+from intelligence.ui.contacts import ContactsError, ContactsService
 from intelligence.ui.device import device_state
 from intelligence.ui.home import HomeService
 from intelligence.ui.media import MediaService
@@ -53,7 +54,8 @@ SECURITY_HEADERS = {
 PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html",
          "/browser": "browser.html", "/terminal": "terminal.html",
          "/settings": "settings.html", "/mail": "mail.html", "/media": "media.html",
-         "/notices": "notices.html", "/calendar": "calendar.html"}
+         "/notices": "notices.html", "/calendar": "calendar.html",
+         "/contacts": "contacts.html"}
 MAX_BODY = 8192
 # A person sees one fixed sentence per failure, never a library's or a server's own
 # words: the reason for a refusal is not the person's business, and it can leak.
@@ -221,6 +223,17 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             self._json(HTTPStatus.OK, {"events": [event.as_json() for event in events],
                                        "count": len(events)})
+            return
+        if route == "/api/contacts":
+            query = parse_qs(urlsplit(self.path).query).get("q", [""])[0]
+            try:
+                contacts = (self.server.contacts.search(query) if query
+                            else self.server.contacts.listing())
+            except ContactsError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, {"contacts": [contact.as_json() for contact in contacts],
+                                       "count": len(contacts)})
             return
         if route == "/api/mail/accounts":
             try:
@@ -398,6 +411,28 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             self._json(HTTPStatus.OK, {"removed": removed})
             return
+        if route == "/api/contacts/add":
+            try:
+                contact = self.server.contacts.add(
+                    name=_text(body.get("name")) or "",
+                    phone=_text(body.get("phone")) or "",
+                    email=_text(body.get("email")) or "",
+                    note=_text(body.get("note")) or "",
+                )
+            except ContactsError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, contact.as_json())
+            return
+        if route == "/api/contacts/remove":
+            contact_id = body.get("id")
+            try:
+                removed = self.server.contacts.remove(contact_id if isinstance(contact_id, int) else -1)
+            except ContactsError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, {"removed": removed})
+            return
         if route == "/api/mail/add":
             try:
                 port = body.get("port")
@@ -500,7 +535,8 @@ class UiServer:
                  mail: MailService | None = None,
                  media: MediaService | None = None,
                  notices: NoticeService | None = None,
-                 calendar: CalendarService | None = None) -> None:
+                 calendar: CalendarService | None = None,
+                 contacts: ContactsService | None = None) -> None:
         if host != LOOPBACK:
             raise UiUnavailable(
                 f"the interface binds {LOOPBACK} only; refusing to serve on {host!r}"
@@ -515,6 +551,7 @@ class UiServer:
         self.media = media or MediaService(files=self.files)
         self.notices = notices or NoticeService()
         self.calendar = calendar or CalendarService()
+        self.contacts = contacts or ContactsService()
         self._server = ThreadingHTTPServer((host, port), _Handler)
         self._server.state = self.state  # type: ignore[attr-defined]
         self._server.files = self.files  # type: ignore[attr-defined]
@@ -526,6 +563,7 @@ class UiServer:
         self._server.media = self.media  # type: ignore[attr-defined]
         self._server.notices = self.notices  # type: ignore[attr-defined]
         self._server.calendar = self.calendar  # type: ignore[attr-defined]
+        self._server.contacts = self.contacts  # type: ignore[attr-defined]
 
     @property
     def address(self) -> tuple[str, int]:
