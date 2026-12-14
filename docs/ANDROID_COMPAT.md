@@ -39,11 +39,34 @@ neither imports `subprocess` or reaches `os.system`.
   runtime packages the image imports (`execution`, `runtime`, `security`); this
   package joins that list when the runtime actually launches a container.
 
-## Phase 2 and after
+## Phase 2: the parts that need no device
 
-Phase 2 is the container itself: creating it from a real image, mounting binderfs,
-bringing up the NAT network, and a window through Wayland. It needs a device with a
-kernel that passes the probe, which is why the probe came first.
+Phase 2 splits in two: what can be built and tested on any machine, and what needs a
+device with root. The first half is in `intelligence/compat/image.py`.
+
+- an image is described by a plan: an `https` url, a sha256, an optional size, and a
+  name that is a name and not a path;
+- nothing downloads without `approved=True`, and nothing in this package collects
+  that answer from a person: the screen that asks comes with the container, and the
+  code refuses before it;
+- the bytes land in a `.part` file, are hashed while they arrive, and only a file
+  that matches the digest is renamed into place at 0600 in a 0700 folder. A wrong
+  hash, an oversized stream or an empty one leaves nothing behind;
+- `verify()` answers whether a file already on disk is the image the plan names, so
+  a second start does not fetch it again.
+
+## Still open, and needs a device
+
+- creating and starting the container from a real image, and proving the rendered
+  configuration against a real LXC;
+- mounting binderfs and ashmem for real, which needs a kernel that passes the probe
+  and root;
+- the NAT network and the Wayland window;
+- the screen that asks the owner for permission to download, which must show the
+  source, the size and the hash before it asks.
+
+None of these are claimed as done anywhere, and the interface says "off", "missing
+piece" or "no image yet" rather than anything stronger.
 
 ## The honest sentence
 
