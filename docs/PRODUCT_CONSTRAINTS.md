@@ -128,3 +128,14 @@ device:
   because a key on a readable path is not stored, it is leaked.
 - No key is compiled into the app, committed to the repository, or shipped in an
   APK. The build carries none, and the first run has none.
+
+## 10. The home screen and its search
+
+The first screen is a launcher, and its search is local:
+
+- it looks at the system applications, by Arabic name, English name and a few
+  keywords, and at the file area the device owns, by file name;
+- it never follows a symbolic link and never leaves the file folder, walks at
+  most four levels deep and scans at most four thousand entries;
+- a query over 120 characters returns nothing, results are capped at twenty, and
+  there is no network call and no index kept anywhere but the device.
