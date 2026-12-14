@@ -91,3 +91,24 @@ pretending to be one. Five rules bound it, and each is enforced in code:
 The classification reads the command text, so it is a policy and not a kernel
 boundary; it fails towards asking, and the folder plus the cgroup are the
 enforcement that does not depend on reading text well.
+
+## 8. The kernel walls around the terminal
+
+The text policy is a first warning. The wall is bubblewrap, and it is proven
+before the terminal is allowed to run a single command:
+
+- a new user, pid, mount, network, ipc, uts and cgroup namespace per session;
+- a root built from `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64` and `/etc`, all
+  read-only, plus a private `/dev`, `/proc` and `/tmp`;
+- the working folder is the only writable mount, and the person's home is never
+  mounted at all;
+- capabilities are dropped, and the process dies with the app that started it.
+
+The probe starts a shell inside those walls and checks them from the inside: the
+folder is writable, `/usr` and `/etc` are not, `/home` and `/root` hold nothing,
+and a connection to a public address fails. A bubblewrap that exists but does
+not hold up in the probe counts as no isolation, and the terminal refuses to run.
+
+The adversarial tests run with the policy skipped on purpose, so a refusal there
+is the kernel's: escapes through the filesystem, a symlink out of the folder, a
+mount, and a network connection are all refused by the kernel.

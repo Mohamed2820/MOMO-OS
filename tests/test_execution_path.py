@@ -72,6 +72,11 @@ def open_policy() -> ExecutorPolicy:
     )
 
 
+# busybox is not always at /bin: on some hosts it is installed in /usr/bin, and
+# a test that hardcodes one path fails for the path rather than for the wall.
+BUSYBOX = shutil.which("busybox") or "/bin/busybox"
+
+
 class Supervisor:
     """The launcher the runtime uses for every planned operation."""
 
@@ -121,12 +126,39 @@ class Supervisor:
         return subprocess.run(command, capture_output=True, text=True, timeout=self.seconds + 25)  # noqa: B603
 
 
+def bwrap_builds_its_walls() -> tuple[bool, str]:
+    """A bubblewrap binary is not isolation until it builds a sandbox here.
+
+    On a host that restricts unprivileged namespaces, bwrap starts and then
+    fails while bringing up the loopback interface in its network namespace.
+    That host has no walls, so the matrix has nothing to test and says why
+    instead of reporting a failure it did not find.
+    """
+    try:
+        result = subprocess.run(  # noqa: S603 - a fixed probe, no caller input
+            ["bwrap", "--unshare-all", "--die-with-parent", "--ro-bind", "/", "/",
+             "--", "/bin/true"],
+            capture_output=True, text=True, timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        return False, f"bubblewrap could not be started: {error}"
+    if result.returncode != 0:
+        detail = (result.stderr or "").strip().splitlines()
+        return False, f"bubblewrap cannot build a sandbox here: {detail[-1] if detail else 'no detail'}"
+    return True, ""
+
+
 def available() -> tuple[bool, str]:
     for tool in ("unshare", "bwrap", "busybox"):
         if shutil.which(tool) is None:
             return False, f"{tool} is not installed"
+    if not BUSYBOX:
+        return False, "busybox is not installed"
     if not WORKER.exists():
         return False, f"the worker is missing at {WORKER}"
+    works, detail = bwrap_builds_its_walls()
+    if not works:
+        return False, detail
     for entry in ("user", "pid", "mnt", "ipc", "uts", "net"):
         try:
             os.stat(f"/proc/self/ns/{entry}")
@@ -355,9 +387,11 @@ class AdversarialMatrixTests(unittest.TestCase):
     def test_reading_etc_passwd_inside_the_private_root_fails(self) -> None:
         script = "if [ -e /etc/passwd ]; then cat /etc/passwd; else echo ABSENT; fi"
         result = self.supervisor.run(
-            ["/bin/busybox", "sh", "-c", script], root_isolation=True,
+            [BUSYBOX, "sh", "-c", script], root_isolation=True,
         )
-        self.assertIn("ABSENT", result.stdout)
+        self.assertIn("ABSENT", result.stdout,
+                      f"the private root did not answer: rc={result.returncode} "
+                      f"stderr={result.stderr!r} argv={result.args!r}")
         self.assertNotIn("root:", result.stdout)
 
     def test_a_fork_bomb_is_capped(self) -> None:
