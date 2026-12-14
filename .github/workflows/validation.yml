@@ -38,7 +38,13 @@ jobs:
           grep -q "Do not" docs/SECURITY.md
           echo "Repository validation passed."
       - name: Install native security test dependency
-        run: sudo apt-get update && sudo apt-get install -y libseccomp-dev
+        # The runner image carries package sources this project never uses, and
+        # one of them (packages.microsoft.com) started answering 403, which fails
+        # the whole update. Drop them first: nothing here installs from them.
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/azure-cli.list
+          sudo apt-get update
+          sudo apt-get install -y libseccomp-dev
       - name: Install schema validation dependency
         run: python3 -m pip install -r requirements-dev.txt
       - name: Generate the Buildroot runtime mirror
@@ -79,7 +85,10 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           sysctl kernel.apparmor_restrict_unprivileged_userns || true
       - name: Install the native seccomp and sandbox dependencies
-        run: sudo apt-get update && sudo apt-get install -y libseccomp-dev busybox-static bubblewrap
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/azure-cli.list
+          sudo apt-get update
+          sudo apt-get install -y libseccomp-dev busybox-static bubblewrap
       - name: Run the terminal isolation tests
         shell: bash
         # The kernel walls need bubblewrap and the ability to build namespaces,
