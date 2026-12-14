@@ -39,6 +39,7 @@ from intelligence.ui.contacts import ContactsError, ContactsService
 from intelligence.ui.device import device_state
 from intelligence.ui.home import HomeService
 from intelligence.ui.media import MediaService
+from intelligence.ui.notes import NotesError, NotesService
 from intelligence.ui.notices import MAX_TEXT, NoticeError, NoticeService
 from intelligence.ui.settings import SettingsError, SettingsService
 
@@ -58,7 +59,7 @@ PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html",
          "/browser": "browser.html", "/terminal": "terminal.html",
          "/settings": "settings.html", "/mail": "mail.html", "/media": "media.html",
          "/notices": "notices.html", "/calendar": "calendar.html",
-         "/contacts": "contacts.html", "/camera": "camera.html", "/calculator": "calculator.html"}
+         "/contacts": "contacts.html", "/camera": "camera.html", "/calculator": "calculator.html", "/notes": "notes.html"}
 MAX_BODY = 8192
 # A still arrives as a base64 data URL, so this one route reads more than a form.
 MAX_CAPTURE_BODY = 12 * 1024 * 1024
@@ -237,6 +238,16 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             self._json(HTTPStatus.OK, {"photos": [photo.as_json() for photo in photos],
                                        "count": len(photos)})
+            return
+        if route == "/api/notes":
+            query = parse_qs(urlsplit(self.path).query).get("q", [""])[0]
+            try:
+                notes = self.server.notes.search(query) if query else self.server.notes.listing()
+            except NotesError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, {"notes": [note.as_json() for note in notes],
+                                       "count": len(notes)})
             return
         if route == "/api/contacts":
             query = parse_qs(urlsplit(self.path).query).get("q", [""])[0]
@@ -442,6 +453,28 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             self._json(HTTPStatus.OK, photo.as_json())
             return
+        if route == "/api/notes/save":
+            note_id = body.get("id")
+            try:
+                note = self.server.notes.save(
+                    title=_text(body.get("title")) or "",
+                    body=_text(body.get("body")) or "",
+                    note_id=note_id if isinstance(note_id, int) else None,
+                )
+            except NotesError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, note.as_json())
+            return
+        if route == "/api/notes/remove":
+            note_id = body.get("id")
+            try:
+                removed = self.server.notes.remove(note_id if isinstance(note_id, int) else -1)
+            except NotesError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, {"removed": removed})
+            return
         if route == "/api/contacts/add":
             try:
                 contact = self.server.contacts.add(
@@ -568,7 +601,8 @@ class UiServer:
                  notices: NoticeService | None = None,
                  calendar: CalendarService | None = None,
                  contacts: ContactsService | None = None,
-                 camera: CameraService | None = None) -> None:
+                 camera: CameraService | None = None,
+                 notes: NotesService | None = None) -> None:
         if host != LOOPBACK:
             raise UiUnavailable(
                 f"the interface binds {LOOPBACK} only; refusing to serve on {host!r}"
@@ -585,6 +619,7 @@ class UiServer:
         self.calendar = calendar or CalendarService()
         self.contacts = contacts or ContactsService()
         self.camera = camera or CameraService()
+        self.notes = notes or NotesService()
         self._server = ThreadingHTTPServer((host, port), _Handler)
         self._server.state = self.state  # type: ignore[attr-defined]
         self._server.files = self.files  # type: ignore[attr-defined]
@@ -598,6 +633,7 @@ class UiServer:
         self._server.calendar = self.calendar  # type: ignore[attr-defined]
         self._server.contacts = self.contacts  # type: ignore[attr-defined]
         self._server.camera = self.camera  # type: ignore[attr-defined]
+        self._server.notes = self.notes  # type: ignore[attr-defined]
 
     @property
     def address(self) -> tuple[str, int]:
