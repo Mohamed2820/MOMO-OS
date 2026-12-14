@@ -495,7 +495,7 @@ class HomeRouteTests(unittest.TestCase):
         hrefs = {app["href"] for app in payload["apps"]}
         self.assertEqual(hrefs, {"/files", "/clock", "/browser", "/terminal", "/settings",
                                  "/calendar", "/contacts", "/camera",
-                                 "/calculator"})
+                                 "/calculator", "/notes"})
 
     def test_the_search_route_finds_a_file(self) -> None:
         with urllib.request.urlopen(self.server.url.rstrip("/") + "/api/home/search?q=report", timeout=10) as response:

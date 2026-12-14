@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOMO — الملاحظات</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="bar">
+    <h1>الملاحظات</h1>
+    <span class="pill" id="state">جاهزة</span>
+  </div>
+
+  <div class="card">
+    <h2>ملاحظة</h2>
+    <p class="value">
+      الملاحظات بتتخزن على جهازك بس، في ملف خاص بيك (0600). مفيش مزامنة، ومفيش حاجة
+      بتطلع من الجهاز. النص بيظهر زي ما هو، مش بيتنفّذ ولا بيتفسّر.
+    </p>
+    <div class="address">
+      <input id="title" type="text" placeholder="عنوان الملاحظة">
+    </div>
+    <div class="address">
+      <textarea id="body" rows="6" placeholder="اكتب هنا"></textarea>
+    </div>
+    <div class="address">
+      <button id="save" type="button">احفظ</button>
+      <button id="fresh" type="button">جديدة</button>
+    </div>
+    <p class="value" id="error"></p>
+  </div>
+
+  <div class="card">
+    <h2>الملاحظات</h2>
+    <div class="address">
+      <input id="query" type="text" placeholder="دوّر في الملاحظات">
+    </div>
+    <p class="value" id="count"></p>
+    <ul class="list" id="notes"></ul>
+  </div>
+
+  <div class="bar nav">
+    <a href="/">الرئيسية</a>
+    <a href="/calendar">التقويم</a>
+    <a href="/contacts">جهات الاتصال</a>
+    <a href="/calculator">الحاسبة</a>
+    <a href="/files">الملفات</a>
+    <a href="/settings">الإعدادات</a>
+  </div>
+
+  <script src="/notes.js"></script>
+</body>
+</html>

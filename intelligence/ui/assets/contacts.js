@@ -52,9 +52,15 @@
 
   function part(value, direction) {
     var span = document.createElement("span");
-    span.textContent = " " + value;
+    span.textContent = value;
     if (direction) { span.setAttribute("dir", direction); }
     return span;
+  }
+
+  function separator() {
+    // In the page's own direction, so it sits between the two parts instead of
+    // jumping to the far side of a left-to-right number.
+    return document.createTextNode(" · ");
   }
 
   function draw(contacts) {
@@ -70,12 +76,15 @@
       // A number and an address read left to right even on this page: without
       // their own direction the "+" jumps to the end of the number.
       if (contacts[index].phone) {
+        item.appendChild(separator());
         item.appendChild(part(contacts[index].phone, "ltr"));
       }
       if (contacts[index].email) {
+        item.appendChild(separator());
         item.appendChild(part(contacts[index].email, "ltr"));
       }
       if (contacts[index].note) {
+        item.appendChild(separator());
         item.appendChild(part(contacts[index].note, ""));
       }
       item.appendChild(removeButton(contacts[index]));
