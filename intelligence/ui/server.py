@@ -22,6 +22,9 @@ from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from intelligence.ui.apps import AppError, FilesService, clock_state
 
 ASSETS = Path(__file__).resolve().parent / "assets"
 LOOPBACK = "127.0.0.1"
@@ -34,6 +37,7 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "Cross-Origin-Opener-Policy": "same-origin",
 }
+PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html"}
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -84,14 +88,34 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _json(self, status: HTTPStatus, payload: dict[str, object]) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self._send(status, body, CONTENT_TYPES[".json"])
+
     def do_GET(self) -> None:  # noqa: N802 - stdlib signature
-        route = self.path.split("?", 1)[0]
+        parsed = urlsplit(self.path)
+        route = parsed.path
+        query = parse_qs(parsed.query)
         if route == "/api/status":
-            payload = json.dumps(self.server.state.as_json(), ensure_ascii=False).encode("utf-8")
-            self._send(HTTPStatus.OK, payload, CONTENT_TYPES[".json"])
+            self._json(HTTPStatus.OK, self.server.state.as_json())
             return
-        if route == "/":
-            route = "/index.html"
+        if route == "/api/clock":
+            self._json(HTTPStatus.OK, clock_state(zone=query.get("zone", [None])[0]))
+            return
+        if route == "/api/files":
+            relative = query.get("path", [""])[0]
+            try:
+                entries = self.server.files.listing(relative)
+            except FileNotFoundError:
+                self._json(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+                return
+            except AppError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "detail": str(error)})
+                return
+            self._json(HTTPStatus.OK, {"path": relative,
+                                       "entries": [entry.as_json() for entry in entries]})
+            return
+        route = PAGES.get(route, route)
         name = Path(route).name
         target = ASSETS / name
         if not target.is_file() or target.parent != ASSETS:
@@ -105,14 +129,17 @@ class UiServer:
     """One interface server, bound to loopback, started and stopped explicitly."""
 
     def __init__(self, host: str = LOOPBACK, port: int = 0,
-                 state: UiState | None = None) -> None:
+                 state: UiState | None = None,
+                 files: FilesService | None = None) -> None:
         if host != LOOPBACK:
             raise UiUnavailable(
                 f"the interface binds {LOOPBACK} only; refusing to serve on {host!r}"
             )
         self.state = state or UiState()
+        self.files = files or FilesService()
         self._server = ThreadingHTTPServer((host, port), _Handler)
         self._server.state = self.state  # type: ignore[attr-defined]
+        self._server.files = self.files  # type: ignore[attr-defined]
 
     @property
     def address(self) -> tuple[str, int]:
@@ -125,10 +152,17 @@ class UiServer:
         return f"http://{host}:{port}/"
 
     def serve_forever(self) -> None:
-        self._server.serve_forever()
+        self._serving = True
+        try:
+            self._server.serve_forever()
+        finally:
+            self._serving = False
 
     def shutdown(self) -> None:
-        self._server.shutdown()
+        # shutdown() waits for a serve_forever() loop, so only call it when one
+        # is running; closing the socket is always safe.
+        if getattr(self, "_serving", False):
+            self._server.shutdown()
         self._server.server_close()
 
     def __enter__(self) -> UiServer:
