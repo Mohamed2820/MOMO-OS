@@ -71,7 +71,8 @@ class HomeTests(unittest.TestCase):
     def test_every_application_has_a_page(self) -> None:
         pages = {app.href for app in APPLICATIONS}
         self.assertEqual(pages, {"/files", "/clock", "/browser", "/terminal", "/settings",
-                                 "/calendar", "/contacts", "/camera"})
+                                 "/calendar", "/contacts", "/camera",
+                                 "/calculator"})
 
 
 if __name__ == "__main__":

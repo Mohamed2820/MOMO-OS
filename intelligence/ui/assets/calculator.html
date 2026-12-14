@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOMO — الحاسبة</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="bar">
+    <h1>الحاسبة</h1>
+    <span class="pill" id="state">جاهزة</span>
+  </div>
+
+  <div class="card">
+    <h2>عملية</h2>
+    <input id="expression" class="display" type="text" dir="ltr" placeholder="2+3*4">
+    <p class="value" id="result"></p>
+    <p class="value" id="error"></p>
+    <div class="keys" id="keys">
+      <button type="button" data-key="7">7</button>
+      <button type="button" data-key="8">8</button>
+      <button type="button" data-key="9">9</button>
+      <button type="button" data-key="/">÷</button>
+      <button type="button" data-key="4">4</button>
+      <button type="button" data-key="5">5</button>
+      <button type="button" data-key="6">6</button>
+      <button type="button" data-key="*">×</button>
+      <button type="button" data-key="1">1</button>
+      <button type="button" data-key="2">2</button>
+      <button type="button" data-key="3">3</button>
+      <button type="button" data-key="-">−</button>
+      <button type="button" data-key="0">0</button>
+      <button type="button" data-key=".">.</button>
+      <button type="button" data-key="%">%</button>
+      <button type="button" data-key="+">+</button>
+      <button type="button" data-key="(">(</button>
+      <button type="button" data-key=")">)</button>
+      <button type="button" data-key="**">^</button>
+      <button type="button" data-key="=" class="equals">=</button>
+      <button type="button" data-key="clear" class="clear">مسح</button>
+    </div>
+    <p class="value">
+      الحاسبة بتقرأ العملية بنفسها: مفيش تنفيذ كود، وأي حرف مش بتاع حساب بيترفض.
+      مفيش حاجة بتتخزن، ولا حاجة بتطلع من الجهاز.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>اللي عملته دلوقتي</h2>
+    <ul class="list" id="history"></ul>
+  </div>
+
+  <div class="bar nav">
+    <a href="/">الرئيسية</a>
+    <a href="/calendar">التقويم</a>
+    <a href="/contacts">جهات الاتصال</a>
+    <a href="/camera">الكاميرا</a>
+    <a href="/files">الملفات</a>
+    <a href="/settings">الإعدادات</a>
+  </div>
+
+  <script src="/calculator.js"></script>
+</body>
+</html>

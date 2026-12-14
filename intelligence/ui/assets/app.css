@@ -279,3 +279,26 @@ pre.reader.note-text {
 /* The camera preview and a captured still fill the card instead of pushing past it. */
 #preview { width: 100%; max-width: 100%; height: auto; display: block; border-radius: 8px;
   background: #0b0f14; margin: 8px 0; }
+
+/* The calculator: a keypad that fills the card, and a display a person can read. */
+#expression.display { width: 100%; box-sizing: border-box; font-size: 20px; padding: 10px;
+  border-radius: 8px; margin: 8px 0; }
+/* Flexbox, not grid: the devices this interface is built for ship a WebView old
+   enough that a grid would collapse into one column. Four keys to a row. */
+.keys {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.keys button {
+  width: 23%;
+  margin: 1%;
+  padding: 12px 0;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+.keys .equals,
+.keys .clear { width: 48%; }

@@ -63,6 +63,8 @@ APPLICATIONS: tuple[Application, ...] = (
                 ("contacts", "phone", "address book", "أسماء", "جهات", "تليفون")),
     Application("camera", "الكاميرا", "/camera", "صور من كاميرا الجهاز",
                 ("camera", "photo", "picture", "كاميرا", "صور", "صورة")),
+    Application("calculator", "الحاسبة", "/calculator", "حساب من غير تنفيذ كود",
+                ("calculator", "math", "حاسبة", "حساب", "جمع", "ضرب")),
 )
 
 
