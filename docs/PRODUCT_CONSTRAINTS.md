@@ -179,3 +179,19 @@ the device:
   `/sys/class/net` and never by opening a socket;
 - the battery, when the kernel reports one;
 - no connection is opened to produce any of these numbers.
+
+## 14. Mail passwords at rest
+
+A password on disk is a password in every backup and every dump, so it is not
+stored as text:
+
+- the password is sealed with AES-256-GCM under a device key: the platform
+  keystore when the hosting shell supplies one, otherwise a 0600 key file in a
+  0700 directory, and when neither is available storing is refused rather than
+  falling back to plaintext;
+- the file holds an envelope (version, algorithm, nonce, ciphertext), and a
+  file written before sealing existed is read once and sealed on the way out;
+- no password, and nothing from the socket, the library or the server's own
+  error text, reaches a log, an API response or a message the person sees;
+- a failed sign-in says one fixed sentence, "فشل الدخول", and the page tells the
+  person to use an app-specific password rather than their main one.

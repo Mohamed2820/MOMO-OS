@@ -30,12 +30,15 @@ class StoreTests(unittest.TestCase):
         self.assertNotIn(PASSWORD, listing)
         self.assertEqual((self.root / "accounts.json").stat().st_mode & 0o777, 0o600)
 
-    def test_the_password_file_is_private(self) -> None:
+    def test_the_password_file_is_private_and_sealed(self) -> None:
         account = self.add()
         path = self.root / "secrets" / "mail" / f"{account.id}.key"
-        self.assertEqual(path.read_text(encoding="utf-8"), PASSWORD)
+        raw = path.read_text(encoding="utf-8")
+        self.assertNotIn(PASSWORD, raw)
+        self.assertIn("AES-256-GCM", raw)
         self.assertEqual(path.stat().st_mode & 0o777, 0o600)
         self.assertEqual(path.parent.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(self.store.password(account.id), PASSWORD)
 
     def test_the_account_list_never_carries_the_password(self) -> None:
         self.add()
@@ -74,6 +77,13 @@ class StoreTests(unittest.TestCase):
         self.store.remove(account.id)
         self.assertEqual(self.store.accounts(), [])
         self.assertFalse((self.root / "secrets" / "mail" / f"{account.id}.key").exists())
+
+    def test_a_plaintext_password_is_sealed_on_the_next_read(self) -> None:
+        account = self.add()
+        path = self.root / "secrets" / "mail" / f"{account.id}.key"
+        path.write_text(PASSWORD, encoding="utf-8")
+        self.assertEqual(self.store.password(account.id), PASSWORD)
+        self.assertNotIn(PASSWORD, path.read_text(encoding="utf-8"))
 
     def test_the_password_is_read_back_only_for_a_connection(self) -> None:
         account = self.add()

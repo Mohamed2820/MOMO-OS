@@ -25,8 +25,27 @@ TIMEOUT_SECONDS = 20.0
 HEADER_FIELDS = "(FROM SUBJECT DATE)"
 
 
+SIGN_IN = "sign_in"
+CONNECT = "connect"
+READ = "read"
+
+_MESSAGES = {
+    SIGN_IN: "the mail server refused the sign-in",
+    CONNECT: "the mail server could not be reached",
+    READ: "the inbox could not be read",
+}
+
+
 class MailConnectionError(RuntimeError):
-    """Raised when a mail server cannot be reached or refuses the account."""
+    """A failure a person can act on, with no technical detail to leak.
+
+    The reason is a code the interface turns into one fixed sentence. Nothing
+    from the socket, the library or the server's own text travels with it.
+    """
+
+    def __init__(self, code: str = CONNECT) -> None:
+        self.code = code if code in _MESSAGES else CONNECT
+        super().__init__(_MESSAGES[self.code])
 
 
 @dataclass(frozen=True)
@@ -86,16 +105,20 @@ class ImapClient:
     def connect(self, username: str, password: str) -> None:
         try:
             self._client = self._factory(self.host, self.port, self.timeout)
+        except (TimeoutError, imaplib.IMAP4.error, OSError, ssl.SSLError) as error:
+            self._close_quietly()
+            raise MailConnectionError(CONNECT) from error
+        try:
             self._client.login(username, password)
         except (TimeoutError, imaplib.IMAP4.error, OSError, ssl.SSLError) as error:
             self._close_quietly()
-            raise MailConnectionError(f"the mail server refused the connection: {error}") from error
+            raise MailConnectionError(SIGN_IN) from error
 
     def inbox(self, limit: int = DEFAULT_LIMIT) -> list[Message]:
         """The newest messages in the inbox, headers only, within the caps."""
         client = self._client
         if client is None:
-            raise MailConnectionError("no connection is open")
+            raise MailConnectionError(CONNECT)
         capped = max(1, min(int(limit), MAX_LIMIT))
         try:
             client.select("INBOX", readonly=True)
@@ -122,7 +145,7 @@ class ImapClient:
                     messages.append(parse_headers(block))
             return messages
         except (TimeoutError, imaplib.IMAP4.error, OSError, ssl.SSLError) as error:
-            raise MailConnectionError(f"the inbox could not be read: {error}") from error
+            raise MailConnectionError(READ) from error
 
     def close(self) -> None:
         self._close_quietly()
@@ -144,5 +167,6 @@ class ImapClient:
         self.close()
 
 
-__all__ = ["DEFAULT_LIMIT", "ImapClient", "MAX_BYTES", "MAX_LIMIT", "MailConnectionError",
-           "Message", "TIMEOUT_SECONDS", "parse_headers"]
+__all__ = ["CONNECT", "DEFAULT_LIMIT", "ImapClient", "MAX_BYTES", "MAX_LIMIT",
+           "MailConnectionError", "Message", "READ", "SIGN_IN", "TIMEOUT_SECONDS",
+           "parse_headers"]
