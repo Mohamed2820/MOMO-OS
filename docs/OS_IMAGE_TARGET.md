@@ -1,9 +1,33 @@
-# The OS image target: Treble, GSI and Halium
+# The OS image target: a third system on a Linux kernel
 
-MOMO's end state is a system in place of Android, not a layer on top of it. This
-document records the only path that is known to reach that on a range of real
-devices, the limits of that path, and what has been established about the
-maintainer's own device.
+MOMO is a third system, not a variant of an existing one. Its kernel is Linux,
+its user space is MOMO's own, and neither Android nor iOS is underneath it. What
+that buys, and what it honestly cannot, is written down here first, because the
+rest of the document is about how the image reaches real devices.
+
+## What the system is
+
+- **A Linux kernel, and MOMO's user space on top of it.** The person gets the
+  powers Linux gives: a real shell, real processes, a real filesystem, and the
+  ability to program the device rather than use it.
+- **The feature level of a modern phone OS, without the locks.** A browser, mail,
+  search, files, a clock, a terminal, and a store of applications, all built as
+  MOMO's own system applications rather than borrowed screens.
+- **Android as a guest, never as the base.** Android applications do not run on a
+  system that is not Android. They run inside an optional compatibility layer
+  (the Waydroid approach: a container carrying Android's own user space on the
+  Linux kernel). It is a component a person turns on when they need it, not the
+  foundation the system stands on.
+- **iOS applications do not run at all.** Apple's platform cannot be executed
+  elsewhere, and no layer changes that. What is reachable is the same level of
+  feature and permission, built natively.
+
+The architecture that follows from this: Linux kernel, MOMO user space, MOMO
+interface, system applications, a terminal isolated by the kernel, and an
+optional Android compatibility layer.
+
+## Reaching real devices
+
 
 ## The path
 
