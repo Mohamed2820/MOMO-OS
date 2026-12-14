@@ -67,6 +67,8 @@ APPLICATIONS: tuple[Application, ...] = (
                 ("calculator", "math", "حاسبة", "حساب", "جمع", "ضرب")),
     Application("notes", "الملاحظات", "/notes", "ملاحظاتك على جهازك",
                 ("notes", "notepad", "ملاحظات", "ملاحظة", "مذكرة")),
+    Application("music", "الموسيقى", "/music", "مشغّل لملفاتك الصوتية",
+                ("music", "player", "audio", "موسيقى", "أغاني", "مشغل")),
 )
 
 
