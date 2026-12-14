@@ -24,7 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from intelligence.mail.imap import MailConnectionError
+from intelligence.mail.imap import CONNECT, READ, SIGN_IN, MailConnectionError
 from intelligence.mail.service import MailService
 from intelligence.mail.store import MailError
 from intelligence.net.fetch import FetchRefused
@@ -52,6 +52,14 @@ PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html",
          "/browser": "browser.html", "/terminal": "terminal.html",
          "/settings": "settings.html", "/mail": "mail.html", "/media": "media.html"}
 MAX_BODY = 8192
+# A person sees one fixed sentence per failure, never a library's or a server's own
+# words: the reason for a refusal is not the person's business, and it can leak.
+MAIL_REASONS = {
+    SIGN_IN: "فشل الدخول",
+    CONNECT: "مش قادر أوصل للسيرفر",
+    READ: "مش قادر أقرأ الصندوق",
+    "account": "مش قادر أتعامل مع الحساب",
+}
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -165,8 +173,9 @@ class _Handler(BaseHTTPRequestHandler):
         if route == "/api/mail/accounts":
             try:
                 accounts = [account.as_json() for account in self.server.mail.accounts()]
-            except MailError as error:
-                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+            except MailError:
+                self._json(HTTPStatus.BAD_REQUEST,
+                           {"error": "account", "reason": MAIL_REASONS["account"]})
                 return
             self._json(HTTPStatus.OK, {"accounts": accounts})
             return
@@ -289,16 +298,18 @@ class _Handler(BaseHTTPRequestHandler):
                     username=_text(body.get("username")) or "",
                     password=_text(body.get("password")) or "",
                 )
-            except (MailError, ValueError) as error:
-                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+            except (MailError, ValueError):
+                self._json(HTTPStatus.BAD_REQUEST,
+                           {"error": "account", "reason": MAIL_REASONS["account"]})
                 return
             self._json(HTTPStatus.OK, account.as_json())
             return
         if route == "/api/mail/remove":
             try:
                 accounts = self.server.mail.remove(_text(body.get("id")) or "")
-            except MailError as error:
-                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+            except MailError:
+                self._json(HTTPStatus.BAD_REQUEST,
+                           {"error": "account", "reason": MAIL_REASONS["account"]})
                 return
             self._json(HTTPStatus.OK, {"accounts": [item.as_json() for item in accounts]})
             return
@@ -307,8 +318,14 @@ class _Handler(BaseHTTPRequestHandler):
                 limit = body.get("limit")
                 result = self.server.mail.fetch(_text(body.get("id")) or "",
                                                 limit if isinstance(limit, int) else 20)
-            except (MailError, MailConnectionError) as error:
-                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+            except MailConnectionError as error:
+                self._json(HTTPStatus.BAD_REQUEST,
+                           {"error": error.code,
+                            "reason": MAIL_REASONS.get(error.code, MAIL_REASONS[READ])})
+                return
+            except MailError:
+                self._json(HTTPStatus.BAD_REQUEST,
+                           {"error": "account", "reason": MAIL_REASONS["account"]})
                 return
             self._json(HTTPStatus.OK, result)
             return
