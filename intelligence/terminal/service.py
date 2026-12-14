@@ -22,6 +22,7 @@ from intelligence.execution.cgroups import (
     detect,
 )
 from intelligence.terminal.approval import ApprovalQueue, ApprovalUnknown
+from intelligence.terminal.isolation import probe as probe_isolation
 from intelligence.terminal.log import CommandLog
 from intelligence.terminal.policy import APPROVAL, REFUSE, classify
 from intelligence.terminal.session import Output, TerminalError, TerminalSession
@@ -34,6 +35,8 @@ WORKSPACE_ENV = "MOMO_TERMINAL_ROOT"
 
 # A backend was not given, so one is detected; None means there is none.
 _DETECT = object()
+# The same for isolation: not given means probe for it, None means there is none.
+_DETECT_ISOLATION = object()
 
 
 class TerminalService:
@@ -42,7 +45,8 @@ class TerminalService:
     def __init__(self, workspace: Path | None = None, log: CommandLog | None = None,
                  approvals: ApprovalQueue | None = None,
                  limits: CgroupLimits | None = None, backend=_DETECT,
-                 session_factory=None, require_limits: bool = True) -> None:
+                 session_factory=None, require_limits: bool = True,
+                 isolation=_DETECT_ISOLATION, require_isolation: bool = True) -> None:
         self.workspace = Path(workspace or _workspace_from_env()).expanduser()
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.workspace = self.workspace.resolve()
@@ -61,6 +65,11 @@ class TerminalService:
             detail = getattr(backend, "detail", "")
         self.backend = backend
         self.backend_detail = detail
+        if isolation is _DETECT_ISOLATION:
+            self.isolation = probe_isolation()
+        else:
+            self.isolation = isolation
+        self.require_isolation = require_isolation
         self._session_factory = session_factory or self._make_session
         self._session: TerminalSession | None = None
 
@@ -73,6 +82,8 @@ class TerminalService:
             "limits_available": self.backend is not None and not self._limits_refused(),
             "backend": getattr(self.backend, "kind", None),
             "backend_detail": self.backend_detail,
+            "isolation_available": self.isolation is not None,
+            "isolation": self.isolation.as_json() if self.isolation is not None else None,
             "session": "running" if self._session is not None and self._session.alive else "idle",
             "pending": [item.as_json() for item in self.approvals.pending()],
         }
@@ -131,6 +142,12 @@ class TerminalService:
             self._session = None
 
     def _run(self, command: str, verdict, approval: str | None = None) -> dict[str, object]:
+        if self.require_isolation and self.isolation is None:
+            reason = ("the terminal will not run without kernel isolation: bubblewrap is "
+                      "missing or its walls did not hold in the probe")
+            self.log.record({"command": command, "decision": verdict.decision,
+                             "category": "no_isolation", "reason": reason, "ran": False})
+            return {"status": "unavailable", "reason": reason}
         if self.require_limits and self._limits_refused():
             reason = ("the terminal will not run without enforced limits: "
                       + (self.backend_detail or "no cgroup backend is available on this host"))
@@ -169,7 +186,8 @@ class TerminalService:
 
     def _make_session(self) -> TerminalSession:
         backend = self.backend if getattr(self.backend, "kind", "") == "direct" else None
-        return TerminalSession(self.workspace, limits=self.limits, backend=backend)
+        return TerminalSession(self.workspace, limits=self.limits, backend=backend,
+                               isolation=self.isolation)
 
 
 def _workspace_from_env() -> Path:
