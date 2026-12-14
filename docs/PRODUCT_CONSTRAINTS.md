@@ -243,3 +243,20 @@ The calendar holds what the person wrote down, and nothing else:
   down;
 - the list is bounded at two hundred events, and a refusal says why in the
   person's own language.
+
+## 17. Contacts
+
+The address book is the owner's, and it stays on the device:
+
+- a contact is a name, a phone number, an email address and a note; nothing here
+  reads the phone's own address book, looks a number up on a server, or sends
+  anything anywhere;
+- a number must look like a number (a leading `+`, digits, spaces, dashes and
+  brackets, at least three digits) and an address must have the shape of one; a
+  refusal names what is wrong in Arabic;
+- the file is `contacts.json` beside the calendar, written whole and replaced at
+  once, 0600 in a 0700 folder, and a write that cannot be made private is refused;
+- the same honesty as the calendar: an unreadable file is reported and never
+  treated as empty, and one malformed entry is skipped rather than taking the
+  whole list down;
+- the list is bounded at three hundred contacts, and search reads only this file.
