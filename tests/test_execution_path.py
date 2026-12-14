@@ -126,6 +126,28 @@ class Supervisor:
         return subprocess.run(command, capture_output=True, text=True, timeout=self.seconds + 25)  # noqa: B603
 
 
+def bwrap_builds_its_walls() -> tuple[bool, str]:
+    """A bubblewrap binary is not isolation until it builds a sandbox here.
+
+    On a host that restricts unprivileged namespaces, bwrap starts and then
+    fails while bringing up the loopback interface in its network namespace.
+    That host has no walls, so the matrix has nothing to test and says why
+    instead of reporting a failure it did not find.
+    """
+    try:
+        result = subprocess.run(  # noqa: S603 - a fixed probe, no caller input
+            ["bwrap", "--unshare-all", "--die-with-parent", "--ro-bind", "/", "/",
+             "--", "/bin/true"],
+            capture_output=True, text=True, timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError) as error:
+        return False, f"bubblewrap could not be started: {error}"
+    if result.returncode != 0:
+        detail = (result.stderr or "").strip().splitlines()
+        return False, f"bubblewrap cannot build a sandbox here: {detail[-1] if detail else 'no detail'}"
+    return True, ""
+
+
 def available() -> tuple[bool, str]:
     for tool in ("unshare", "bwrap", "busybox"):
         if shutil.which(tool) is None:
@@ -134,6 +156,9 @@ def available() -> tuple[bool, str]:
         return False, "busybox is not installed"
     if not WORKER.exists():
         return False, f"the worker is missing at {WORKER}"
+    works, detail = bwrap_builds_its_walls()
+    if not works:
+        return False, detail
     for entry in ("user", "pid", "mnt", "ipc", "uts", "net"):
         try:
             os.stat(f"/proc/self/ns/{entry}")
