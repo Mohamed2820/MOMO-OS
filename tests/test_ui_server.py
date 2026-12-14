@@ -67,7 +67,7 @@ class UiServerTests(unittest.TestCase):
         markup = (ASSETS / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("<script>", markup)
         self.assertNotIn("style=", markup)
-        self.assertIn('src="/app.js"', markup)
+        self.assertIn('src="/home.js"', markup)
 
     def test_the_status_api_reports_the_runtime_honestly(self) -> None:
         with self.get("/api/status") as response:
@@ -469,6 +469,53 @@ class SettingsRouteTests(unittest.TestCase):
         with self.post("/api/settings/clear-key", {"provider": "groq"}) as response:
             payload = json.loads(response.read().decode("utf-8"))
         self.assertFalse(payload["key_present"])
+
+
+class HomeRouteTests(unittest.TestCase):
+    """The home screen lists the applications and searches locally."""
+
+    def setUp(self) -> None:
+        self._temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temp.cleanup)
+        self.root = Path(self._temp.name)
+        (self.root / "report.txt").write_text("x", encoding="utf-8")
+        self.server = UiServer(port=0, files=FilesService(self.root))
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.thread.join(timeout=5)
+
+    def test_the_apps_route_lists_every_system_application(self) -> None:
+        with urllib.request.urlopen(self.server.url.rstrip("/") + "/api/home/apps", timeout=10) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        hrefs = {app["href"] for app in payload["apps"]}
+        self.assertEqual(hrefs, {"/files", "/clock", "/browser", "/terminal", "/settings"})
+
+    def test_the_search_route_finds_a_file(self) -> None:
+        with urllib.request.urlopen(self.server.url.rstrip("/") + "/api/home/search?q=report", timeout=10) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["results"][0]["name"], "report.txt")
+
+    def test_the_search_route_finds_an_application(self) -> None:
+        with urllib.request.urlopen(
+                self.server.url.rstrip("/") + "/api/home/search?q=%D8%A7%D9%84%D8%A5%D8%B9%D8%AF%D8%A7%D8%AF%D8%A7%D8%AA",
+                timeout=10) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertTrue(any(hit["href"] == "/settings" for hit in payload["results"]))
+
+    def test_an_empty_query_returns_no_results(self) -> None:
+        with urllib.request.urlopen(self.server.url.rstrip("/") + "/api/home/search?q=", timeout=10) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["results"], [])
+
+    def test_the_home_page_carries_the_search_and_the_applications(self) -> None:
+        with urllib.request.urlopen(self.server.url, timeout=10) as response:
+            body = response.read().decode("utf-8")
+        self.assertIn("ابحث", body)
+        self.assertIn("التطبيقات", body)
+        self.assertIn('dir="rtl"', body)
 
 
 if __name__ == "__main__":

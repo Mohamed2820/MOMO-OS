@@ -28,6 +28,7 @@ from intelligence.net.fetch import FetchRefused
 from intelligence.terminal.service import TerminalService
 from intelligence.ui.apps import AppError, FilesService, clock_state
 from intelligence.ui.browser import Browser
+from intelligence.ui.home import HomeService
 from intelligence.ui.settings import SettingsError, SettingsService
 
 ASSETS = Path(__file__).resolve().parent / "assets"
@@ -130,6 +131,19 @@ class _Handler(BaseHTTPRequestHandler):
         if route == "/api/history":
             self._json(HTTPStatus.OK,
                        {"history": [visit.as_json() for visit in self.server.browser.history]})
+            return
+        if route == "/api/home/apps":
+            self._json(HTTPStatus.OK,
+                       {"apps": [app.as_json() for app in self.server.home.apps()]})
+            return
+        if route == "/api/home/search":
+            text = query.get("q", [""])[0]
+            try:
+                limit = int(query.get("limit", ["10"])[0])
+            except ValueError:
+                limit = 10
+            self._json(HTTPStatus.OK,
+                       {"results": [hit.as_json() for hit in self.server.home.search(text, limit)]})
             return
         if route == "/api/settings/state":
             try:
@@ -257,7 +271,8 @@ class UiServer:
                  files: FilesService | None = None,
                  browser: Browser | None = None,
                  terminal: TerminalService | None = None,
-                 settings: SettingsService | None = None) -> None:
+                 settings: SettingsService | None = None,
+                 home: HomeService | None = None) -> None:
         if host != LOOPBACK:
             raise UiUnavailable(
                 f"the interface binds {LOOPBACK} only; refusing to serve on {host!r}"
@@ -267,12 +282,14 @@ class UiServer:
         self.browser = browser or Browser()
         self.terminal = terminal or TerminalService()
         self.settings = settings or SettingsService()
+        self.home = home or HomeService(files=self.files)
         self._server = ThreadingHTTPServer((host, port), _Handler)
         self._server.state = self.state  # type: ignore[attr-defined]
         self._server.files = self.files  # type: ignore[attr-defined]
         self._server.browser = self.browser  # type: ignore[attr-defined]
         self._server.terminal = self.terminal  # type: ignore[attr-defined]
         self._server.settings = self.settings  # type: ignore[attr-defined]
+        self._server.home = self.home  # type: ignore[attr-defined]
 
     @property
     def address(self) -> tuple[str, int]:
