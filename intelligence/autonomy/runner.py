@@ -345,9 +345,12 @@ def _open_gated_task(
 
 
 def run(root: Path) -> int:
-    api_key = os.environ.get("GEMINI_API_KEY", "")
+    api_key = os.environ.get(_SETTINGS.api_key_env, "")
     if not api_key or not MODEL:
-        raise WorkerError("Configure GEMINI_API_KEY secret and GEMINI_MODEL variable.")
+        raise WorkerError(
+            f"Configure the {_SETTINGS.api_key_env} secret and the "
+            f"{_SETTINGS.provider} model variable."
+        )
     repository = os.environ.get("GITHUB_REPOSITORY", "")
     token = os.environ.get("GITHUB_TOKEN", "")
     task = parse_task_issue(_fetch_assigned_issue(
