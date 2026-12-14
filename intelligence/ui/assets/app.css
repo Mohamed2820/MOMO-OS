@@ -129,3 +129,40 @@ footer.bar {
 
 .nav { gap: 16px; }
 .nav a { color: #2f81f7; text-decoration: none; }
+
+.address {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  margin: 0 0 12px;
+}
+
+.address input {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  background: #0d1117;
+  color: #e6edf3;
+  font-size: 16px;
+}
+
+.address button {
+  margin-right: 8px;
+  padding: 10px 18px;
+  border: 1px solid #2f81f7;
+  border-radius: 12px;
+  background: #161b22;
+  color: #2f81f7;
+  font-size: 16px;
+}
+
+.reader {
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #e6edf3;
+  max-height: 60vh;
+  overflow-y: auto;
+}
