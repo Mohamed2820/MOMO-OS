@@ -92,7 +92,7 @@ def certificate_fingerprint(keystore: Path, password: Path, alias: str) -> str:
     )
     if result.returncode != 0:
         raise SigningUnavailable(
-            "the keystore did not open with the supplied password: "
+            "the keystore did not open with the supplied password - "
             + (result.stderr.strip().splitlines() or ["no detail"])[-1]
         )
     for line in result.stdout.splitlines():
