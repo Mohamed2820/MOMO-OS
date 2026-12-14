@@ -67,3 +67,27 @@ The browser is the first component that needs the network, so the rules live in
   when they arrive they go to the isolated file area and are never executed.
 - **History stays on the device, in memory, bounded.** It is never written to
   disk and never sent anywhere.
+
+## 7. The terminal
+
+The terminal is a real shell on a real pseudo terminal, not a command runner
+pretending to be one. Five rules bound it, and each is enforced in code:
+
+- **The folder is the box.** The shell starts in the terminal folder, and `HOME`
+  points there too, so a tool that writes to `~` writes inside the box.
+- **Limits before the first command.** When limits are available the shell is
+  moved into a cgroup that carries a memory limit and a process limit, and a
+  limit that does not read back is a refusal. With no cgroup the terminal
+  reports that it cannot run rather than running without a limit.
+- **The network and the outside need a person.** A command that reaches the
+  network, or that reads or writes outside the folder, becomes a request in the
+  interface. The intelligence layer can ask for it and cannot answer for the
+  person.
+- **The machine itself is off limits.** Privilege, mounts, kernels, whole-disk
+  writes and power are refused, and no approval changes that.
+- **Everything is logged locally.** Each command, the decision, the exit code and
+  the output size go to a local log that rotates at one megabyte.
+
+The classification reads the command text, so it is a policy and not a kernel
+boundary; it fails towards asking, and the folder plus the cgroup are the
+enforcement that does not depend on reading text well.
