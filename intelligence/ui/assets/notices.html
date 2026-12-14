@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOMO — الإشعارات</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="bar">
+    <h1>الإشعارات</h1>
+    <span class="pill" id="count">0</span>
+  </div>
+
+  <div class="card">
+    <h2>اللي حصل على الجهاز</h2>
+    <div class="address">
+      <button id="clear" type="button">امسح الكل</button>
+      <button id="refresh" type="button">حدّث</button>
+    </div>
+    <p class="value" id="note">
+      الإشعارات محلية بس: بتتحفظ في الذاكرة جوه العملية، مش بتتبعت لأي حتة، ومحدودة
+      بـ50 إشعار. اللي بيظهر هنا نص عادي، مش كود ولا صفحات.
+    </p>
+    <ul class="list" id="items"></ul>
+  </div>
+
+  <div class="bar nav">
+    <a href="/">الرئيسية</a>
+    <a href="/files">الملفات</a>
+    <a href="/clock">الوقت</a>
+    <a href="/browser">المتصفح</a>
+    <a href="/terminal">التيرمينال</a>
+    <a href="/mail">البريد</a>
+    <a href="/media">المعرض</a>
+    <a href="/settings">الإعدادات</a>
+  </div>
+
+  <script src="/notices.js"></script>
+</body>
+</html>
