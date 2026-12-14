@@ -325,3 +325,21 @@ The player plays what the device already holds:
   what was played leaves the device;
 - the player keeps its own state: what is playing, what is next, and whether to
   repeat are the page's memory, and they go when the page goes.
+
+## 22. The installer
+
+The installer finds a package, checks it, and stages it. It does not install one:
+
+- installing an Android package is the platform's job, and this device has no
+  Android layer yet. The page says that in words, and no part of the interface
+  claims an install happened;
+- a package is only offered when it is under the file area and ends in `.apk`;
+  staging copies it after checking that the first bytes really are a zip archive
+  (an Android package is one), that the file is not empty, and that it is under
+  three hundred megabytes;
+- a staged package goes into `~/.momo/install/`, which is 0700, with the file at
+  0600; a copy that cannot be made private is refused;
+- the list is bounded at a hundred packages and the walk at three levels, never
+  following a symbolic link;
+- when the Android layer arrives it takes the staged file. Until then a staged
+  package is exactly that: staged, and the page says so on every row.
