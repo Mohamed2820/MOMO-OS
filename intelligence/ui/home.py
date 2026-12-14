@@ -57,6 +57,8 @@ APPLICATIONS: tuple[Application, ...] = (
                 ("terminal", "shell", "console", "أوامر", "شل")),
     Application("settings", "الإعدادات", "/settings", "الموديل والمفتاح والمنطقة",
                 ("settings", "preferences", "إعداد", "ضبط", "مفتاح")),
+    Application("calendar", "التقويم", "/calendar", "مواعيدك على جهازك",
+                ("calendar", "events", "تقويم", "مواعيد", "موعد")),
 )
 
 
