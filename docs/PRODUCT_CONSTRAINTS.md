@@ -293,3 +293,21 @@ The calculator reads arithmetic, and never runs anything:
   exponent over a thousand are all refused with a sentence in Arabic;
 - nothing is stored and nothing leaves the device: the history on the page is the
   page's own memory, and it is gone when the page is.
+
+## 20. Notes
+
+A note is the owner's text, and it stays text:
+
+- a note is a title and a body in `notes.json` beside the calendar and the
+  contacts: whole-file write, atomic replace, 0600 in a 0700 folder, and a write
+  that cannot be made private is refused;
+- the body is capped at two thousand characters because a note travels inside the
+  interface's eight-kilobyte request, and a cap that the transport cannot carry
+  would be a promise the interface breaks;
+- saving with an id replaces that note and keeps its place in the file; saving
+  without one adds a new note, and the list is bounded at two hundred;
+- the same honesty as the calendar and the contacts: an unreadable file is
+  reported and never treated as empty, and one malformed entry is skipped rather
+  than taking the whole list down;
+- a note is plain text and the page sets it as text, so a note can never become
+  markup or a script.
