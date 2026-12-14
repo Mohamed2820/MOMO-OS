@@ -9,7 +9,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from intelligence.net.fetch import FetchRefused, Page
 from intelligence.ui.apps import AppError, FilesService, clock_state
+from intelligence.ui.browser import Browser
 from intelligence.ui.server import ASSETS, UiServer, UiUnavailable, build_state
 
 
@@ -217,6 +219,87 @@ class ApplicationRouteTests(unittest.TestCase):
             payload = json.loads(response.read().decode("utf-8"))
         self.assertEqual(payload["zone"], "Africa/Cairo")
         self.assertIn("utc", payload)
+
+
+class BrowserTests(unittest.TestCase):
+    """The browser navigates when asked, records locally, and refuses the rest."""
+
+    def test_a_navigation_is_recorded(self) -> None:
+        page = Page(url="https://example.com/", title="Example", text="hello",
+                    content_type="text/html", truncated=False)
+        browser = Browser(fetcher=lambda url: page)
+        browser.navigate("https://example.com/")
+        self.assertEqual(len(browser.history), 1)
+        self.assertTrue(browser.history[0].ok)
+        self.assertEqual(browser.history[0].title, "Example")
+
+    def test_a_refusal_is_recorded_and_raised(self) -> None:
+        def refuse(url):
+            raise FetchRefused("the host resolves to a private or local address: 127.0.0.1")
+
+        browser = Browser(fetcher=refuse)
+        with self.assertRaises(FetchRefused):
+            browser.navigate("http://127.0.0.1/")
+        self.assertEqual(len(browser.history), 1)
+        self.assertFalse(browser.history[0].ok)
+
+    def test_history_is_bounded(self) -> None:
+        page = Page(url="https://example.com/", title="t", text="x",
+                    content_type="text/html", truncated=False)
+        browser = Browser(max_history=3, fetcher=lambda url: page)
+        for _ in range(10):
+            browser.navigate("https://example.com/")
+        self.assertEqual(len(browser.history), 3)
+
+
+class BrowserRouteTests(unittest.TestCase):
+    def setUp(self) -> None:
+        page = Page(url="https://example.com/", title="Example", text="مرحبا",
+                    content_type="text/html", truncated=False)
+
+        def fetcher(url):
+            if "private" in url:
+                raise FetchRefused("the host resolves to a private or local address")
+            return page
+
+        self.server = UiServer(port=0, browser=Browser(fetcher=fetcher))
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.thread.join(timeout=5)
+
+    def get(self, path: str):
+        return urllib.request.urlopen(self.server.url.rstrip("/") + path, timeout=10)
+
+    def test_the_browser_page_is_rtl(self) -> None:
+        with self.get("/browser") as response:
+            body = response.read().decode("utf-8")
+        self.assertIn('dir="rtl"', body)
+        self.assertIn("المتصفح", body)
+
+    def test_a_navigation_returns_the_page_text(self) -> None:
+        with self.get("/api/browse?url=https%3A%2F%2Fexample.com%2F") as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["title"], "Example")
+        self.assertEqual(payload["text"], "مرحبا")
+
+    def test_a_private_address_is_refused_with_400(self) -> None:
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            self.get("/api/browse?url=http%3A%2F%2Fprivate.example%2F")
+        self.assertEqual(caught.exception.code, 400)
+
+    def test_an_empty_address_is_refused_with_400(self) -> None:
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            self.get("/api/browse")
+        self.assertEqual(caught.exception.code, 400)
+
+    def test_the_history_route_lists_the_visit(self) -> None:
+        self.get("/api/browse?url=https%3A%2F%2Fexample.com%2F")
+        with self.get("/api/history") as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["history"][0]["url"], "https://example.com/")
 
 
 if __name__ == "__main__":
