@@ -225,3 +225,21 @@ happens, so the list is not something the person has to fill in by hand:
 A notice is written after the answer goes out, and a failure to post one never
 fails the request that caused it: the person's action is never held up by the
 list.
+
+## 16. The calendar
+
+The calendar holds what the person wrote down, and nothing else:
+
+- an event is a title, a start, a length and an optional place; there is no
+  invite, no attendee, no account and no sync, and nothing leaves the device;
+- a start is stored exactly as the person typed it, on their own wall clock, so
+  an event never moves because this device guessed a zone wrong;
+- the file is `calendar.json` in the private area, written whole and replaced at
+  once, with mode 0600 in a 0700 folder; a write that cannot be made private is
+  refused;
+- a file that cannot be read is reported as unreadable and is never treated as
+  empty, because an empty list would be a lie the next write makes permanent; one
+  malformed entry inside a readable file is skipped instead of taking the list
+  down;
+- the list is bounded at two hundred events, and a refusal says why in the
+  person's own language.
