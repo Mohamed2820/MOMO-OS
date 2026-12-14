@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOMO — التقويم</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="bar">
+    <h1>التقويم</h1>
+    <span class="pill" id="state">جاهز</span>
+  </div>
+
+  <div class="card">
+    <h2>موعد جديد</h2>
+    <p class="value">
+      المواعيد بتتخزن على الجهاز بس، في ملف خاص بيك (0600)، ومش بتتبعت لأي مكان.
+      الوقت بتاعك إنت زي ما هو، من غير ما الجهاز يغيّره.
+    </p>
+    <div class="address">
+      <input id="title" type="text" placeholder="عنوان الموعد">
+    </div>
+    <div class="address">
+      <input id="start" type="datetime-local">
+      <input id="minutes" type="text" dir="ltr" value="60" placeholder="الدقايق">
+    </div>
+    <div class="address">
+      <input id="place" type="text" placeholder="المكان (اختياري)">
+      <button id="add" type="button">أضف</button>
+    </div>
+    <p class="value" id="error"></p>
+  </div>
+
+  <div class="card">
+    <h2>المواعيد</h2>
+    <p class="value" id="count"></p>
+    <ul class="list" id="events"></ul>
+  </div>
+
+  <div class="bar nav">
+    <a href="/">الرئيسية</a>
+    <a href="/files">الملفات</a>
+    <a href="/clock">الوقت</a>
+    <a href="/browser">المتصفح</a>
+    <a href="/terminal">التيرمينال</a>
+    <a href="/settings">الإعدادات</a>
+  </div>
+
+  <script src="/calendar.js"></script>
+</body>
+</html>

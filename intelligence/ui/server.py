@@ -31,6 +31,7 @@ from intelligence.net.fetch import FetchRefused
 from intelligence.terminal.service import TerminalService
 from intelligence.ui.apps import AppError, FilesService, clock_state
 from intelligence.ui.browser import Browser
+from intelligence.ui.calendar import CalendarError, CalendarService
 from intelligence.ui.device import device_state
 from intelligence.ui.home import HomeService
 from intelligence.ui.media import MediaService
@@ -51,7 +52,8 @@ SECURITY_HEADERS = {
 }
 PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html",
          "/browser": "browser.html", "/terminal": "terminal.html",
-         "/settings": "settings.html", "/mail": "mail.html", "/media": "media.html", "/notices": "notices.html"}
+         "/settings": "settings.html", "/mail": "mail.html", "/media": "media.html",
+         "/notices": "notices.html", "/calendar": "calendar.html"}
 MAX_BODY = 8192
 # A person sees one fixed sentence per failure, never a library's or a server's own
 # words: the reason for a refusal is not the person's business, and it can leak.
@@ -211,6 +213,15 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             self._send_file(target, content_type, size)
             return
+        if route == "/api/calendar":
+            try:
+                events = self.server.calendar.listing()
+            except CalendarError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, {"events": [event.as_json() for event in events],
+                                       "count": len(events)})
+            return
         if route == "/api/mail/accounts":
             try:
                 accounts = [account.as_json() for account in self.server.mail.accounts()]
@@ -363,6 +374,30 @@ class _Handler(BaseHTTPRequestHandler):
             removed = self.server.notices.clear()
             self._json(HTTPStatus.OK, {"cleared": removed, "count": 0})
             return
+        if route == "/api/calendar/add":
+            minutes = body.get("minutes")
+            try:
+                event = self.server.calendar.add(
+                    title=_text(body.get("title")) or "",
+                    start=_text(body.get("start")) or "",
+                    minutes=minutes if isinstance(minutes, int) else int(str(minutes or "60")),
+                    place=_text(body.get("place")) or "",
+                )
+            except (CalendarError, ValueError) as error:
+                reason = str(error) if isinstance(error, CalendarError) else "المدة لازم تكون بالدقايق"
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": reason})
+                return
+            self._json(HTTPStatus.OK, event.as_json())
+            return
+        if route == "/api/calendar/remove":
+            event_id = body.get("id")
+            try:
+                removed = self.server.calendar.remove(event_id if isinstance(event_id, int) else -1)
+            except CalendarError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, {"removed": removed})
+            return
         if route == "/api/mail/add":
             try:
                 port = body.get("port")
@@ -464,7 +499,8 @@ class UiServer:
                  home: HomeService | None = None,
                  mail: MailService | None = None,
                  media: MediaService | None = None,
-                 notices: NoticeService | None = None) -> None:
+                 notices: NoticeService | None = None,
+                 calendar: CalendarService | None = None) -> None:
         if host != LOOPBACK:
             raise UiUnavailable(
                 f"the interface binds {LOOPBACK} only; refusing to serve on {host!r}"
@@ -478,6 +514,7 @@ class UiServer:
         self.mail = mail or MailService()
         self.media = media or MediaService(files=self.files)
         self.notices = notices or NoticeService()
+        self.calendar = calendar or CalendarService()
         self._server = ThreadingHTTPServer((host, port), _Handler)
         self._server.state = self.state  # type: ignore[attr-defined]
         self._server.files = self.files  # type: ignore[attr-defined]
@@ -488,6 +525,7 @@ class UiServer:
         self._server.mail = self.mail  # type: ignore[attr-defined]
         self._server.media = self.media  # type: ignore[attr-defined]
         self._server.notices = self.notices  # type: ignore[attr-defined]
+        self._server.calendar = self.calendar  # type: ignore[attr-defined]
 
     @property
     def address(self) -> tuple[str, int]:
