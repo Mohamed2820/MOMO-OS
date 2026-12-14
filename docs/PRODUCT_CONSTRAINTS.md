@@ -343,3 +343,19 @@ The installer finds a package, checks it, and stages it. It does not install one
   following a symbolic link;
 - when the Android layer arrives it takes the staged file. Until then a staged
   package is exactly that: staged, and the page says so on every row.
+
+## 23. Android is optional
+
+Android is a layer the owner turns on, not a foundation:
+
+- the system ships without Google services and runs whole without Android; the
+  layer is off by default, and a start is refused while it is off;
+- an Android image is downloaded at first use with the owner's agreement; it is not
+  part of the system image, and a container description without one is refused
+  rather than invented;
+- the container is capped by the kernel (cgroup v2 memory and cpu), reaches out
+  through a NAT network and nothing reaches in, and gets at most one shared folder;
+- the layer is built in phases, and each phase says what it does not do. Phase 1
+  reads the host's capabilities and describes the container; it starts nothing, and
+  `docs/ANDROID_COMPAT.md` records the line between what is proven and what is a
+  plan.
