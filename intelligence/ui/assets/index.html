@@ -13,6 +13,23 @@
   </div>
 
   <div class="card">
+    <h2>ابحث</h2>
+    <div class="address">
+      <input id="query" type="text" autocomplete="off" placeholder="اسم تطبيق أو ملف">
+      <button id="go" type="button">ابحث</button>
+    </div>
+    <p class="value" id="hint">
+      البحث محلي بس: في تطبيقات النظام وفي مجلد ملفاتك. مفيش نت ومفيش فهرسة بره الجهاز.
+    </p>
+    <ul class="list" id="results"></ul>
+  </div>
+
+  <div class="card">
+    <h2>التطبيقات</h2>
+    <ul class="list" id="apps"></ul>
+  </div>
+
+  <div class="card">
     <h2>حالة النظام</h2>
     <div class="facts">
       <div class="fact"><span class="label">التنفيذ</span><span class="value" id="execution">—</span></div>
@@ -22,20 +39,14 @@
     </div>
   </div>
 
-  <div class="card">
-    <h2>الخطوة التالية</h2>
-    <p id="next">
-      الواجهة دي بتشتغل على الجهاز نفسه. التنفيذ مقفول لحد ما كل سيناريو من
-      مصفوفة الاختبار يعدّي.
-    </p>
-  </div>
-
   <div class="bar nav">
     <a href="/files">الملفات</a>
-    <a href="/clock">الوقت والتاريخ</a>
-    <span>يعمل محليًا فقط على 127.0.0.1</span>
+    <a href="/clock">الوقت</a>
+    <a href="/browser">المتصفح</a>
+    <a href="/terminal">التيرمينال</a>
+    <a href="/settings">الإعدادات</a>
   </div>
 
-  <script src="/app.js"></script>
+  <script src="/home.js"></script>
 </body>
 </html>
