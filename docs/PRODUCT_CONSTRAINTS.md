@@ -260,3 +260,20 @@ The address book is the owner's, and it stays on the device:
   treated as empty, and one malformed entry is skipped rather than taking the
   whole list down;
 - the list is bounded at three hundred contacts, and search reads only this file.
+
+## 18. The camera
+
+The camera is open only when the person opened it, and a still stays where they can
+see it:
+
+- the page asks the browser for the camera on the person's own press, shows the
+  preview, and stops every track when they close it or leave the page; nothing
+  captures in the background;
+- a capture arrives as a data URL and must be a base64 JPEG or PNG whose first
+  bytes really are that format. A claim in the header is not enough, the payload
+  is capped at eight megabytes, and the file name is made from this device's
+  clock, never from anything the caller sent;
+- the still is written into the folder the gallery already reads, with mode 0600,
+  so the photo appears in the gallery with no second copy anywhere;
+- one route reads a larger body than the rest of the interface (twelve megabytes),
+  because a still is not a form; every other route keeps the eight-kilobyte cap.
