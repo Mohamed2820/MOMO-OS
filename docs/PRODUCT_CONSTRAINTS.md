@@ -311,3 +311,17 @@ A note is the owner's text, and it stays text:
   than taking the whole list down;
 - a note is plain text and the page sets it as text, so a note can never become
   markup or a script.
+
+## 21. Music
+
+The player plays what the device already holds:
+
+- the list comes from the same media service the gallery uses, filtered to audio,
+  and the bytes come from the same serving route: the player adds no second way to
+  reach a file, and no second place a file could hide;
+- a track is served with a content type chosen from a short list by extension,
+  never one the file claims for itself, and never from outside the file area;
+- nothing is fetched from the network, nothing is scrobbled, and nothing about
+  what was played leaves the device;
+- the player keeps its own state: what is playing, what is next, and whether to
+  repeat are the page's memory, and they go when the page goes.
