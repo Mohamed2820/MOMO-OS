@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOMO — الإعدادات</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="bar">
+    <h1>الإعدادات</h1>
+    <span class="pill" id="state">جاهز</span>
+  </div>
+
+  <div class="card">
+    <h2>الموديل والمفتاح</h2>
+    <p class="value" id="note">
+      الموديل والمفتاح بتوعك إنت. المفتاح بيتخزن في ملف محلي بصلاحية 0600 بره
+      المستودع، ومش بيترجع في أي رد ومش بيتكتب في أي لوج. الصفحة بتقول بس إن
+      فيه مفتاح محفوظ.
+    </p>
+    <div class="address">
+      <select id="provider">
+        <option value="groq">Groq</option>
+        <option value="gemini">Gemini</option>
+      </select>
+    </div>
+    <div class="address">
+      <input id="model" type="text" dir="ltr" placeholder="openai/gpt-oss-120b">
+    </div>
+    <div class="address">
+      <input id="key" type="password" dir="ltr" autocomplete="off" placeholder="المفتاح">
+      <button id="save" type="button">احفظ</button>
+      <button id="clear" type="button">امسح</button>
+    </div>
+    <p class="value" id="key_state">مفيش مفتاح محفوظ.</p>
+  </div>
+
+  <div class="card">
+    <h2>الوقت والمنطقة</h2>
+    <div class="address">
+      <input id="zone" type="text" dir="ltr" placeholder="Africa/Cairo">
+      <button id="save_zone" type="button">احفظ</button>
+    </div>
+    <p class="value" id="zone_state"></p>
+  </div>
+
+  <div class="bar nav">
+    <a href="/">الرئيسية</a>
+    <a href="/files">الملفات</a>
+    <a href="/clock">الوقت</a>
+    <a href="/browser">المتصفح</a>
+    <a href="/terminal">التيرمينال</a>
+  </div>
+
+  <script src="/settings.js"></script>
+</body>
+</html>
