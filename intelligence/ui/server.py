@@ -25,6 +25,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from intelligence.net.fetch import FetchRefused
+from intelligence.terminal.service import TerminalService
 from intelligence.ui.apps import AppError, FilesService, clock_state
 from intelligence.ui.browser import Browser
 
@@ -40,7 +41,8 @@ SECURITY_HEADERS = {
     "Cross-Origin-Opener-Policy": "same-origin",
 }
 PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html",
-         "/browser": "browser.html"}
+         "/browser": "browser.html", "/terminal": "terminal.html"}
+MAX_BODY = 8192
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -122,6 +124,17 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.OK,
                        {"history": [visit.as_json() for visit in self.server.browser.history]})
             return
+        if route == "/api/terminal/state":
+            self._json(HTTPStatus.OK, self.server.terminal.state())
+            return
+        if route == "/api/terminal/log":
+            try:
+                limit = int(query.get("limit", ["50"])[0])
+            except ValueError:
+                limit = 50
+            limit = max(1, min(limit, 200))
+            self._json(HTTPStatus.OK, {"entries": self.server.terminal.recent(limit)})
+            return
         if route == "/api/files":
             relative = query.get("path", [""])[0]
             try:
@@ -144,6 +157,63 @@ class _Handler(BaseHTTPRequestHandler):
         content_type = CONTENT_TYPES.get(target.suffix, "application/octet-stream")
         self._send(HTTPStatus.OK, target.read_bytes(), content_type)
 
+    def _write_allowed(self) -> bool:
+        """A write is same-origin and from this page, or it is not served.
+
+        The interface is bound to loopback, so another process on the device can
+        reach it. A write therefore needs the header this page sets and, when the
+        browser sends one, an Origin that is this very server: a page on another
+        origin cannot send that header without a preflight this server never
+        answers.
+        """
+        if self.headers.get("X-MOMO-Terminal") != "1":
+            return False
+        origin = (self.headers.get("Origin") or "").rstrip("/")
+        host = self.headers.get("Host") or ""
+        if origin and origin != f"http://{host}":
+            return False
+        content_type = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        return content_type == "application/json"
+
+    def _body(self) -> dict[str, object]:
+        try:
+            length = int(self.headers.get("Content-Length") or "0")
+        except ValueError:
+            return {}
+        if length <= 0 or length > MAX_BODY:
+            return {}
+        raw = self.rfile.read(length)
+        try:
+            parsed = json.loads(raw.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return {}
+        return parsed if isinstance(parsed, dict) else {}
+
+    def do_POST(self) -> None:  # noqa: N802 - stdlib signature
+        route = urlsplit(self.path).path
+        if not self._write_allowed():
+            self._json(HTTPStatus.FORBIDDEN, {"error": "not_allowed"})
+            return
+        body = self._body()
+        if route == "/api/terminal/exec":
+            command = body.get("command")
+            if not isinstance(command, str) or not command.strip():
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "no_command"})
+                return
+            self._json(HTTPStatus.OK, self.server.terminal.submit(command))
+            return
+        if route == "/api/terminal/approve":
+            approval_id = body.get("id")
+            if not isinstance(approval_id, str) or not approval_id:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "no_id"})
+                return
+            if body.get("allow") is True:
+                self._json(HTTPStatus.OK, self.server.terminal.approve(approval_id))
+            else:
+                self._json(HTTPStatus.OK, self.server.terminal.deny(approval_id))
+            return
+        self._json(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+
 
 class UiServer:
     """One interface server, bound to loopback, started and stopped explicitly."""
@@ -151,7 +221,8 @@ class UiServer:
     def __init__(self, host: str = LOOPBACK, port: int = 0,
                  state: UiState | None = None,
                  files: FilesService | None = None,
-                 browser: Browser | None = None) -> None:
+                 browser: Browser | None = None,
+                 terminal: TerminalService | None = None) -> None:
         if host != LOOPBACK:
             raise UiUnavailable(
                 f"the interface binds {LOOPBACK} only; refusing to serve on {host!r}"
@@ -159,10 +230,12 @@ class UiServer:
         self.state = state or UiState()
         self.files = files or FilesService()
         self.browser = browser or Browser()
+        self.terminal = terminal or TerminalService()
         self._server = ThreadingHTTPServer((host, port), _Handler)
         self._server.state = self.state  # type: ignore[attr-defined]
         self._server.files = self.files  # type: ignore[attr-defined]
         self._server.browser = self.browser  # type: ignore[attr-defined]
+        self._server.terminal = self.terminal  # type: ignore[attr-defined]
 
     @property
     def address(self) -> tuple[str, int]:
