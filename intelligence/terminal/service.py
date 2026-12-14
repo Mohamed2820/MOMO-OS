@@ -32,13 +32,16 @@ DEFAULT_PIDS = 64
 DEFAULT_WORKSPACE = Path.home() / ".momo" / "terminal"
 WORKSPACE_ENV = "MOMO_TERMINAL_ROOT"
 
+# A backend was not given, so one is detected; None means there is none.
+_DETECT = object()
+
 
 class TerminalService:
     """The terminal as the rest of the system sees it."""
 
     def __init__(self, workspace: Path | None = None, log: CommandLog | None = None,
                  approvals: ApprovalQueue | None = None,
-                 limits: CgroupLimits | None = None, backend=None,
+                 limits: CgroupLimits | None = None, backend=_DETECT,
                  session_factory=None, require_limits: bool = True) -> None:
         self.workspace = Path(workspace or _workspace_from_env()).expanduser()
         self.workspace.mkdir(parents=True, exist_ok=True)
@@ -48,8 +51,12 @@ class TerminalService:
         self.require_limits = require_limits
         self.limits = limits or CgroupLimits(memory_max_bytes=DEFAULT_MEMORY_BYTES,
                                              pids_max=DEFAULT_PIDS)
-        if backend is None:
+        if backend is _DETECT:
             backend, detail = detect()
+        elif backend is None:
+            # Said on purpose: this service runs with no limits, and the tests
+            # that pass None are proving it refuses to.
+            detail = "no cgroup backend was given"
         else:
             detail = getattr(backend, "detail", "")
         self.backend = backend
