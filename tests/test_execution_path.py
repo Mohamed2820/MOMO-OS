@@ -364,7 +364,9 @@ class AdversarialMatrixTests(unittest.TestCase):
         result = self.supervisor.run(
             [BUSYBOX, "sh", "-c", script], root_isolation=True,
         )
-        self.assertIn("ABSENT", result.stdout)
+        self.assertIn("ABSENT", result.stdout,
+                      f"the private root did not answer: rc={result.returncode} "
+                      f"stderr={result.stderr!r} argv={result.args!r}")
         self.assertNotIn("root:", result.stdout)
 
     def test_a_fork_bomb_is_capped(self) -> None:
