@@ -31,6 +31,7 @@ from intelligence.net.fetch import FetchRefused
 from intelligence.terminal.service import TerminalService
 from intelligence.ui.apps import AppError, FilesService, clock_state
 from intelligence.ui.browser import Browser
+from intelligence.ui.device import device_state
 from intelligence.ui.home import HomeService
 from intelligence.ui.media import MediaService
 from intelligence.ui.settings import SettingsError, SettingsService
@@ -136,6 +137,9 @@ class _Handler(BaseHTTPRequestHandler):
         if route == "/api/history":
             self._json(HTTPStatus.OK,
                        {"history": [visit.as_json() for visit in self.server.browser.history]})
+            return
+        if route == "/api/device":
+            self._json(HTTPStatus.OK, device_state(self.server.files.root))
             return
         if route == "/api/media/list":
             kind = query.get("kind", ["image"])[0]
