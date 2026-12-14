@@ -279,3 +279,11 @@ pre.reader.note-text {
 /* The camera preview and a captured still fill the card instead of pushing past it. */
 #preview { width: 100%; max-width: 100%; height: auto; display: block; border-radius: 8px;
   background: #0b0f14; margin: 8px 0; }
+
+/* The calculator: a keypad that fills the card, and a display a person can read. */
+#expression.display { width: 100%; box-sizing: border-box; font-size: 20px; padding: 10px;
+  border-radius: 8px; margin: 8px 0; }
+.keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
+.keys button { padding: 12px 0; font-size: 16px; }
+.keys .equals { grid-column: span 2; }
+.keys .clear { grid-column: span 2; }
