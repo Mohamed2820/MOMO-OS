@@ -89,6 +89,9 @@ class Isolation:
                 "namespaces": ["user", "pid", "mount", "net", "ipc", "uts", "cgroup"]}
 
 
+_PROBED: dict[str, Isolation | None] = {}
+
+
 def probe(timeout: float = 20.0, which=shutil.which, run=subprocess.run) -> Isolation | None:
     """A bubblewrap whose walls are proven, or nothing.
 
@@ -99,6 +102,8 @@ def probe(timeout: float = 20.0, which=shutil.which, run=subprocess.run) -> Isol
     binary = which(BWRAP)
     if not binary:
         return None
+    if binary in _PROBED:
+        return _PROBED[binary]
     try:
         version = run([binary, "--version"], capture_output=True, text=True, timeout=timeout)
     except (OSError, subprocess.SubprocessError):
@@ -116,7 +121,9 @@ def probe(timeout: float = 20.0, which=shutil.which, run=subprocess.run) -> Isol
         except (OSError, subprocess.SubprocessError):
             return None
     if result.returncode != 0:
+        _PROBED[binary] = None
         return None
+    _PROBED[binary] = isolation
     return isolation
 
 
