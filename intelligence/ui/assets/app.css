@@ -302,3 +302,19 @@ pre.reader.note-text {
 }
 .keys .equals,
 .keys .clear { width: 48%; }
+
+/* A note is written in a textarea, which has to sit in the row like the inputs
+   beside it do. */
+.address textarea {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  background: #0d1117;
+  color: #e6edf3;
+  font: inherit;
+  font-size: 15px;
+  resize: vertical;
+}
