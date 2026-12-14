@@ -163,6 +163,7 @@ class AgentToolRuntimeTests(unittest.TestCase):
                 }),
             }}]}
             with patch.dict("os.environ", {
+                "MOMO_MODEL_PROVIDER": "gemini",
                 "GEMINI_FALLBACK_MODEL": "gemini-3.6-flash",
             }):
                 with patch("intelligence.autonomy.agent_runtime._request_json",
@@ -295,6 +296,7 @@ class AgentToolRuntimeTests(unittest.TestCase):
                                    "summary": "Primary review passed."})
         }}]}
         with patch.dict("os.environ", {
+            "MOMO_MODEL_PROVIDER": "gemini",
             "GEMINI_MODEL": "gemini-3.6-flash",
             "GEMINI_FALLBACK_MODEL": "gemini-3.8-flash",
             "GEMINI_REVIEW_MODEL": "legacy-review-model",
@@ -313,6 +315,7 @@ class AgentToolRuntimeTests(unittest.TestCase):
                                    "summary": "Fallback review passed."})
         }}]}
         with patch.dict("os.environ", {
+            "MOMO_MODEL_PROVIDER": "gemini",
             "GEMINI_MODEL": "gemini-3.6-flash",
             "GEMINI_FALLBACK_MODEL": "gemini-3.8-flash",
         }):
