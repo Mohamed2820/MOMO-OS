@@ -32,6 +32,7 @@ from intelligence.terminal.service import TerminalService
 from intelligence.ui.apps import AppError, FilesService, clock_state
 from intelligence.ui.browser import Browser
 from intelligence.ui.home import HomeService
+from intelligence.ui.media import MediaService
 from intelligence.ui.settings import SettingsError, SettingsService
 
 ASSETS = Path(__file__).resolve().parent / "assets"
@@ -39,6 +40,7 @@ LOOPBACK = "127.0.0.1"
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; "
+        "media-src 'self'; "
         "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     ),
     "X-Content-Type-Options": "nosniff",
@@ -47,7 +49,7 @@ SECURITY_HEADERS = {
 }
 PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html",
          "/browser": "browser.html", "/terminal": "terminal.html",
-         "/settings": "settings.html", "/mail": "mail.html"}
+         "/settings": "settings.html", "/mail": "mail.html", "/media": "media.html"}
 MAX_BODY = 8192
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -135,6 +137,27 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.OK,
                        {"history": [visit.as_json() for visit in self.server.browser.history]})
             return
+        if route == "/api/media/list":
+            kind = query.get("kind", ["image"])[0]
+            try:
+                items = self.server.media.listing(kind)
+            except AppError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, {"kind": kind, "items": [item.as_json() for item in items]})
+            return
+        if route == "/media/file":
+            relative = query.get("path", [""])[0]
+            try:
+                target, content_type, size = self.server.media.open(relative)
+            except FileNotFoundError:
+                self._json(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+                return
+            except AppError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._send_file(target, content_type, size)
+            return
         if route == "/api/mail/accounts":
             try:
                 accounts = [account.as_json() for account in self.server.mail.accounts()]
@@ -194,6 +217,25 @@ class _Handler(BaseHTTPRequestHandler):
             return
         content_type = CONTENT_TYPES.get(target.suffix, "application/octet-stream")
         self._send(HTTPStatus.OK, target.read_bytes(), content_type)
+
+    def _send_file(self, target, content_type: str, size: int) -> None:
+        """Send one file's bytes, read from the file itself and never from a claim."""
+        try:
+            body = target.read_bytes()
+        except OSError:
+            self._json(HTTPStatus.NOT_FOUND, {"error": "not_found"})
+            return
+        if len(body) != size:
+            self._json(HTTPStatus.BAD_REQUEST, {"error": "changed"})
+            return
+        self.send_response(HTTPStatus.OK)
+        for name, value in SECURITY_HEADERS.items():
+            self.send_header(name, value)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
 
     def _write_allowed(self) -> bool:
         """A write is same-origin and from this page, or it is not served.
@@ -317,7 +359,8 @@ class UiServer:
                  terminal: TerminalService | None = None,
                  settings: SettingsService | None = None,
                  home: HomeService | None = None,
-                 mail: MailService | None = None) -> None:
+                 mail: MailService | None = None,
+                 media: MediaService | None = None) -> None:
         if host != LOOPBACK:
             raise UiUnavailable(
                 f"the interface binds {LOOPBACK} only; refusing to serve on {host!r}"
@@ -329,6 +372,7 @@ class UiServer:
         self.settings = settings or SettingsService()
         self.home = home or HomeService(files=self.files)
         self.mail = mail or MailService()
+        self.media = media or MediaService(files=self.files)
         self._server = ThreadingHTTPServer((host, port), _Handler)
         self._server.state = self.state  # type: ignore[attr-defined]
         self._server.files = self.files  # type: ignore[attr-defined]
@@ -337,6 +381,7 @@ class UiServer:
         self._server.settings = self.settings  # type: ignore[attr-defined]
         self._server.home = self.home  # type: ignore[attr-defined]
         self._server.mail = self.mail  # type: ignore[attr-defined]
+        self._server.media = self.media  # type: ignore[attr-defined]
 
     @property
     def address(self) -> tuple[str, int]:

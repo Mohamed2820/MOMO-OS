@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOMO — المعرض والصوت</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="bar">
+    <h1>المعرض والصوت</h1>
+    <span class="pill" id="state">جاهز</span>
+  </div>
+
+  <div class="card">
+    <h2>اللي على الجهاز</h2>
+    <div class="address">
+      <button id="images" type="button">صور</button>
+      <button id="audio" type="button">صوت</button>
+    </div>
+    <p class="value" id="note">
+      المعرض بيعرض الصور والأصوات اللي في مجلد ملفاتك بس. مش بيفتح أي رابط، ومش
+      بيقرا أي نوع غير الصور والأصوات، ومش بيبعت حاجة بره الجهاز.
+    </p>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="card">
+    <h2>المشغّل</h2>
+    <div id="player"></div>
+  </div>
+
+  <div class="bar nav">
+    <a href="/">الرئيسية</a>
+    <a href="/files">الملفات</a>
+    <a href="/clock">الوقت</a>
+    <a href="/browser">المتصفح</a>
+    <a href="/terminal">التيرمينال</a>
+    <a href="/mail">البريد</a>
+    <a href="/settings">الإعدادات</a>
+  </div>
+
+  <script src="/media.js"></script>
+</body>
+</html>

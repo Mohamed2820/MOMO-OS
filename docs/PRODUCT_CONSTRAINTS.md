@@ -154,3 +154,16 @@ it carries the same discipline as the terminal:
   at most half a megabyte, so a list never becomes a bulk download;
 - nothing polls, nothing syncs in the background, and no message body is fetched
   in this version.
+
+## 12. Photos and sound
+
+The gallery reads the same file area the file manager does, and nothing else:
+
+- it lists only files whose extension is an image or an audio type it knows, at
+  most two hundred entries, four levels deep, never following a symbolic link;
+- it serves a file only from inside that tree, only for those extensions, and
+  with a content type it chose from its own short list rather than one the file
+  claims;
+- a file larger than thirty-two megabytes is refused rather than streamed, and
+  the content security policy allows media from this origin only;
+- nothing is uploaded, nothing is transcoded, and nothing leaves the device.

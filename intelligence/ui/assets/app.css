@@ -234,3 +234,44 @@ pre.reader.note-text {
   overflow-wrap: break-word;
   word-break: break-word;
 }
+
+/* The gallery: small square tiles that wrap, each one a picture or a sound. */
+.grid {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tile {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  width: 104px;
+  padding: 8px;
+  border: 1px solid #21262d;
+  border-radius: 12px;
+  background: #0d1117;
+}
+
+.tile img {
+  width: 88px;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #161b22;
+}
+
+.tile .meta {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #8b949e;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+#player audio { width: 100%; }

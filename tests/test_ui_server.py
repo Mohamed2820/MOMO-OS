@@ -575,5 +575,60 @@ class MailRouteTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, 400)
 
 
+class MediaRouteTests(unittest.TestCase):
+    """The gallery lists media and serves it with a chosen type."""
+
+    PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 16
+
+    def setUp(self) -> None:
+        self._temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temp.cleanup)
+        self.root = Path(self._temp.name)
+        (self.root / "photo.png").write_bytes(self.PNG)
+        (self.root / "notes.txt").write_text("x", encoding="utf-8")
+        self.server = UiServer(port=0, files=FilesService(self.root))
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.thread.join(timeout=5)
+
+    def test_the_media_page_is_arabic_and_right_to_left(self) -> None:
+        with urllib.request.urlopen(self.server.url.rstrip("/") + "/media", timeout=10) as response:
+            body = response.read().decode("utf-8")
+        self.assertIn('dir="rtl"', body)
+        self.assertIn("المعرض والصوت", body)
+
+    def test_the_listing_route_returns_the_image(self) -> None:
+        with urllib.request.urlopen(self.server.url.rstrip("/") + "/api/media/list?kind=image", timeout=10) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual([item["name"] for item in payload["items"]], ["photo.png"])
+
+    def test_a_file_is_served_with_its_type_and_bytes(self) -> None:
+        with urllib.request.urlopen(
+                self.server.url.rstrip("/") + "/media/file?path=photo.png", timeout=10) as response:
+            body = response.read()
+            self.assertEqual(response.headers.get("Content-Type"), "image/png")
+        self.assertEqual(body, self.PNG)
+
+    def test_a_file_that_is_not_media_is_refused(self) -> None:
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(
+                self.server.url.rstrip("/") + "/media/file?path=notes.txt", timeout=10)
+        self.assertEqual(caught.exception.code, 400)
+
+    def test_an_escape_is_refused(self) -> None:
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(
+                self.server.url.rstrip("/") + "/media/file?path=../outside.png", timeout=10)
+        self.assertEqual(caught.exception.code, 400)
+
+    def test_the_policy_allows_media_from_this_origin(self) -> None:
+        with urllib.request.urlopen(self.server.url, timeout=10) as response:
+            policy = response.headers.get("Content-Security-Policy", "")
+        self.assertIn("media-src 'self'", policy)
+
+
 if __name__ == "__main__":
     unittest.main()
