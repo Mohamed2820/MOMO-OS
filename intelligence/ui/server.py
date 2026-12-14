@@ -24,6 +24,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from intelligence.mail.imap import MailConnectionError
+from intelligence.mail.service import MailService
+from intelligence.mail.store import MailError
 from intelligence.net.fetch import FetchRefused
 from intelligence.terminal.service import TerminalService
 from intelligence.ui.apps import AppError, FilesService, clock_state
@@ -44,7 +47,7 @@ SECURITY_HEADERS = {
 }
 PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html",
          "/browser": "browser.html", "/terminal": "terminal.html",
-         "/settings": "settings.html"}
+         "/settings": "settings.html", "/mail": "mail.html"}
 MAX_BODY = 8192
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -131,6 +134,14 @@ class _Handler(BaseHTTPRequestHandler):
         if route == "/api/history":
             self._json(HTTPStatus.OK,
                        {"history": [visit.as_json() for visit in self.server.browser.history]})
+            return
+        if route == "/api/mail/accounts":
+            try:
+                accounts = [account.as_json() for account in self.server.mail.accounts()]
+            except MailError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, {"accounts": accounts})
             return
         if route == "/api/home/apps":
             self._json(HTTPStatus.OK,
@@ -222,6 +233,39 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.FORBIDDEN, {"error": "not_allowed"})
             return
         body = self._body()
+        if route == "/api/mail/add":
+            try:
+                port = body.get("port")
+                account = self.server.mail.add(
+                    address=_text(body.get("address")) or "",
+                    host=_text(body.get("host")) or "",
+                    port=port if isinstance(port, int) else int(str(port or "993")),
+                    username=_text(body.get("username")) or "",
+                    password=_text(body.get("password")) or "",
+                )
+            except (MailError, ValueError) as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, account.as_json())
+            return
+        if route == "/api/mail/remove":
+            try:
+                accounts = self.server.mail.remove(_text(body.get("id")) or "")
+            except MailError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, {"accounts": [item.as_json() for item in accounts]})
+            return
+        if route == "/api/mail/fetch":
+            try:
+                limit = body.get("limit")
+                result = self.server.mail.fetch(_text(body.get("id")) or "",
+                                                limit if isinstance(limit, int) else 20)
+            except (MailError, MailConnectionError) as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, result)
+            return
         if route == "/api/settings/save":
             try:
                 stored = self.server.settings.save(
@@ -272,7 +316,8 @@ class UiServer:
                  browser: Browser | None = None,
                  terminal: TerminalService | None = None,
                  settings: SettingsService | None = None,
-                 home: HomeService | None = None) -> None:
+                 home: HomeService | None = None,
+                 mail: MailService | None = None) -> None:
         if host != LOOPBACK:
             raise UiUnavailable(
                 f"the interface binds {LOOPBACK} only; refusing to serve on {host!r}"
@@ -283,6 +328,7 @@ class UiServer:
         self.terminal = terminal or TerminalService()
         self.settings = settings or SettingsService()
         self.home = home or HomeService(files=self.files)
+        self.mail = mail or MailService()
         self._server = ThreadingHTTPServer((host, port), _Handler)
         self._server.state = self.state  # type: ignore[attr-defined]
         self._server.files = self.files  # type: ignore[attr-defined]
@@ -290,6 +336,7 @@ class UiServer:
         self._server.terminal = self.terminal  # type: ignore[attr-defined]
         self._server.settings = self.settings  # type: ignore[attr-defined]
         self._server.home = self.home  # type: ignore[attr-defined]
+        self._server.mail = self.mail  # type: ignore[attr-defined]
 
     @property
     def address(self) -> tuple[str, int]:

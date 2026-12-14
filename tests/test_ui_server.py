@@ -9,6 +9,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from intelligence.mail.service import MailService
+from intelligence.mail.store import MailStore
 from intelligence.net.fetch import FetchRefused, Page
 from intelligence.ui.apps import AppError, FilesService, clock_state
 from intelligence.ui.browser import Browser
@@ -516,6 +518,61 @@ class HomeRouteTests(unittest.TestCase):
         self.assertIn("ابحث", body)
         self.assertIn("التطبيقات", body)
         self.assertIn('dir="rtl"', body)
+
+
+class MailRouteTests(unittest.TestCase):
+    """The mail page adds an account and never echoes its password."""
+
+    PASSWORD = "made-up-mail-password-1234"
+
+    def setUp(self) -> None:
+        self._temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temp.cleanup)
+        self.root = Path(self._temp.name) / "mail"
+        self.server = UiServer(port=0, mail=MailService(store=MailStore(self.root)))
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.thread.join(timeout=5)
+
+    def post(self, path: str, body: dict[str, object]):
+        request = urllib.request.Request(
+            self.server.url.rstrip("/") + path,
+            data=json.dumps(body).encode("utf-8"), method="POST",
+            headers={"Content-Type": "application/json", "X-MOMO-Write": "1"},
+        )
+        return urllib.request.urlopen(request, timeout=10)
+
+    def test_the_mail_page_is_arabic_and_right_to_left(self) -> None:
+        with urllib.request.urlopen(self.server.url.rstrip("/") + "/mail", timeout=10) as response:
+            body = response.read().decode("utf-8")
+        self.assertIn('dir="rtl"', body)
+        self.assertIn("الصندوق", body)
+
+    def test_an_account_is_added_without_its_password_in_the_answer(self) -> None:
+        with self.post("/api/mail/add", {"address": "someone@example.com",
+                                         "host": "imap.example.com", "port": 993,
+                                         "username": "someone@example.com",
+                                         "password": self.PASSWORD}) as response:
+            added = response.read().decode("utf-8")
+        with urllib.request.urlopen(self.server.url.rstrip("/") + "/api/mail/accounts", timeout=10) as response:
+            listing = response.read().decode("utf-8")
+        self.assertNotIn(self.PASSWORD, added)
+        self.assertNotIn(self.PASSWORD, listing)
+        self.assertIn('"password_present": true', listing)
+
+    def test_a_bad_account_is_a_bad_request(self) -> None:
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            self.post("/api/mail/add", {"address": "nope", "host": "imap.example.com",
+                                        "port": 993, "password": self.PASSWORD})
+        self.assertEqual(caught.exception.code, 400)
+
+    def test_a_fetch_for_an_unknown_account_is_a_bad_request(self) -> None:
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            self.post("/api/mail/fetch", {"id": "acct-9-nobody"})
+        self.assertEqual(caught.exception.code, 400)
 
 
 if __name__ == "__main__":

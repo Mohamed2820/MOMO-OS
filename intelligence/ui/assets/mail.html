@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOMO — البريد</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="bar">
+    <h1>البريد</h1>
+    <span class="pill" id="state">جاهز</span>
+  </div>
+
+  <div class="card">
+    <h2>حساب جديد</h2>
+    <p class="value" id="note">
+      الحساب والباسورد بيتخزنوا على الجهاز بس: الباسورد في ملف 0600 بره المستودع،
+      ومش بيرجع في أي رد. القراءة بتحصل لما تضغط "جلب" بس، وبTLS، وبتجيب العناوين
+      والمواضيع والتواريخ مش نص الرسالة.
+    </p>
+    <div class="address">
+      <input id="address" type="text" dir="ltr" placeholder="someone@example.com">
+    </div>
+    <div class="address">
+      <input id="host" type="text" dir="ltr" placeholder="imap.example.com">
+      <input id="port" type="text" dir="ltr" value="993">
+    </div>
+    <div class="address">
+      <input id="username" type="text" dir="ltr" placeholder="اسم المستخدم (اختياري)">
+    </div>
+    <div class="address">
+      <input id="password" type="password" dir="ltr" autocomplete="off" placeholder="الباسورد">
+      <button id="add" type="button">أضف</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>الحسابات</h2>
+    <ul class="list" id="accounts"></ul>
+  </div>
+
+  <div class="card">
+    <h2>الصندوق</h2>
+    <ul class="list" id="messages"></ul>
+  </div>
+
+  <div class="bar nav">
+    <a href="/">الرئيسية</a>
+    <a href="/files">الملفات</a>
+    <a href="/clock">الوقت</a>
+    <a href="/browser">المتصفح</a>
+    <a href="/terminal">التيرمينال</a>
+    <a href="/settings">الإعدادات</a>
+  </div>
+
+  <script src="/mail.js"></script>
+</body>
+</html>
