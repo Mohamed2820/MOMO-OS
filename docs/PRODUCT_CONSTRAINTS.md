@@ -139,3 +139,18 @@ The first screen is a launcher, and its search is local:
   most four levels deep and scans at most four thousand entries;
 - a query over 120 characters returns nothing, results are capped at twenty, and
   there is no network call and no index kept anywhere but the device.
+
+## 11. Mail
+
+Mail is the first application that talks to a server on the person's behalf, so
+it carries the same discipline as the terminal:
+
+- the account and its password live on the device: `accounts.json` and one 0600
+  password file per account, inside a 0700 directory, never echoed in a
+  response and never written to a log;
+- a connection happens only when the person presses a button, over TLS, with a
+  twenty second timeout, to the server stored for that account;
+- the read is headers only (sender, subject, date), at most fifty messages and
+  at most half a megabyte, so a list never becomes a bulk download;
+- nothing polls, nothing syncs in the background, and no message body is fetched
+  in this version.
