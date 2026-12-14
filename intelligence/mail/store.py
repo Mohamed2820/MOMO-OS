@@ -15,6 +15,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from intelligence.mail.secrets import SecretBox, SecretError, default_provider
 from intelligence.ui.apps import AppError
 
 ACCOUNTS_NAME = "accounts.json"
@@ -52,9 +53,12 @@ class Account:
 class MailStore:
     """Accounts and their passwords, kept apart on purpose."""
 
-    def __init__(self, root: Path | None = None) -> None:
+    def __init__(self, root: Path | None = None, platform_source=None,
+                 box: SecretBox | None = None) -> None:
         self.root = Path(root or Path.home() / ".momo" / "mail").expanduser()
         self._private(self.root, DIR_MODE)
+        self.box = box or SecretBox(default_provider(self.root / SECRETS_DIR / MAIL_SECRETS,
+                                                     platform_source))
 
     def accounts(self) -> list[Account]:
         entries = self._read()
@@ -100,18 +104,29 @@ class MailStore:
         except FileNotFoundError:
             pass
         except OSError as error:
-            raise MailError(f"the password could not be removed: {error}") from error
+            raise MailError("the password could not be removed") from error
         self._write(kept)
 
     def password(self, account_id: str) -> str:
-        """The password for one account, for a connection the person asked for."""
+        """The password for one account, for a connection the person asked for.
+
+        A file written before sealing existed is read once and sealed on the way
+        out, so a plaintext password does not survive the next read.
+        """
         path = self._secret_path(account_id)
         try:
-            return path.read_text(encoding="utf-8")
+            raw = path.read_bytes()
         except FileNotFoundError as error:
             raise MailError("that account has no password stored") from error
         except OSError as error:
-            raise MailError(f"the password could not be read: {error}") from error
+            raise MailError("the password could not be read") from error
+        try:
+            secret = self.box.open(raw)
+        except SecretError as error:
+            raise MailError("the password could not be opened") from error
+        if not raw.startswith(b"{"):
+            self._write_secret(account_id, secret)
+        return secret
 
     def get(self, account_id: str) -> Account:
         for account in self.accounts():
@@ -137,14 +152,18 @@ class MailStore:
         path = self._secret_path(account_id)
         temporary = path.with_name(path.name + ".new")
         try:
+            sealed = self.box.seal(secret)
+        except SecretError as error:
+            raise MailError("the password could not be sealed for this device") from error
+        try:
             descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, FILE_MODE)
             try:
-                os.write(descriptor, secret.encode("utf-8"))
+                os.write(descriptor, sealed)
             finally:
                 os.close(descriptor)
             os.replace(temporary, path)
         except OSError as error:
-            raise MailError(f"the password could not be stored: {error}") from error
+            raise MailError("the password could not be stored") from error
         self._private(path, FILE_MODE)
 
     def _read(self) -> list[dict]:
@@ -154,7 +173,7 @@ class MailStore:
         except FileNotFoundError:
             return []
         except OSError as error:
-            raise MailError(f"the accounts could not be read: {error}") from error
+            raise MailError("the accounts could not be read") from error
         try:
             parsed = json.loads(raw)
         except ValueError:
@@ -172,7 +191,7 @@ class MailStore:
                 os.close(descriptor)
             os.replace(temporary, path)
         except OSError as error:
-            raise MailError(f"the accounts could not be saved: {error}") from error
+            raise MailError("the accounts could not be saved") from error
         self._private(path, FILE_MODE)
 
     @staticmethod
@@ -185,7 +204,7 @@ class MailStore:
             os.chmod(path, mode)
             mode_now = path.stat().st_mode & 0o777
         except OSError as error:
-            raise MailError(f"{path.name} cannot be made private: {error}") from error
+            raise MailError(f"{path.name} cannot be made private") from error
         if mode_now & 0o077:
             raise MailError(f"{path.name} is readable by other users")
 
