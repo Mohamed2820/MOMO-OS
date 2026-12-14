@@ -41,6 +41,11 @@ class ServiceTests(unittest.TestCase):
             approvals=ApprovalQueue(),
             session_factory=lambda: self.session,
             require_limits=False,
+            # These tests are about the order of classify, ask, run and log, so
+            # they say what they need: no limits and no walls. The walls have
+            # their own tests in test_terminal_isolation.py.
+            isolation=None,
+            require_isolation=False,
         )
 
     def test_an_allowed_command_runs_and_is_logged(self) -> None:
