@@ -277,3 +277,19 @@ see it:
   so the photo appears in the gallery with no second copy anywhere;
 - one route reads a larger body than the rest of the interface (twelve megabytes),
   because a still is not a form; every other route keeps the eight-kilobyte cap.
+
+## 19. The calculator
+
+The calculator reads arithmetic, and never runs anything:
+
+- `eval` is not used anywhere in this project, and the calculator does not start:
+  the expression is split into numbers and operators here, and a small parser
+  folds them with the usual precedence, brackets and `**`;
+- anything that is not a digit, a point, an operator, a bracket or a space is
+  refused before any arithmetic happens, so a name, a call or a quote can never
+  reach a parser that would try to run it;
+- the expression is capped at two hundred characters and the brackets at twenty
+  levels; a division or a remainder by zero, a result that is not finite, and an
+  exponent over a thousand are all refused with a sentence in Arabic;
+- nothing is stored and nothing leaves the device: the history on the page is the
+  page's own memory, and it is gone when the page is.
