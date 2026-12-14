@@ -46,3 +46,34 @@ Every tool call has an idempotency strategy where possible, timeout, cancellatio
 - Cancellation and timeout tests.
 - No tool execution before policy approval.
 - Independent verification of all reported side effects.
+
+## Model provider configuration
+
+`intelligence/autonomy/providers.py` is the single place that names a provider,
+its endpoint, its default models and the environment variables that configure
+it. Two providers are described, both speaking the OpenAI chat-completions
+shape, and `MOMO_MODEL_PROVIDER` selects one:
+
+| provider | endpoint | default model | fallback | key variable |
+| --- | --- | --- | --- | --- |
+| `groq` (default) | `api.groq.com/openai/v1/chat/completions` | `openai/gpt-oss-120b` | `openai/gpt-oss-20b` | `GROQ_API_KEY` |
+| `gemini` | `generativelanguage.googleapis.com/v1beta/openai/chat/completions` | `gemini-3.6-flash` | `gemini-3.8-flash` | `GEMINI_API_KEY` |
+
+Each provider reads only its own variables, so a key for one provider cannot be
+sent to the other's endpoint by accident. An unknown provider name is refused
+with the list of names that are allowed.
+
+Rules that hold for every provider:
+
+- **No secret in the tree, and no secret in the product.** The key is read from
+  the environment at run time. It is never a repository file, never baked into
+  an APK, and never written into a build artifact.
+- **No test needs a key.** Every test fakes the model. The one live probe,
+  `tests/test_provider_live.py`, skips itself with a printed reason unless
+  `MOMO_LIVE_PROVIDER_TEST=1` and the provider's key variable are both set.
+- **A missing key fails closed.** The worker refuses with a message naming the
+  variable to configure rather than calling an endpoint without credentials.
+
+`openai/gpt-oss-120b` spends completion tokens on reasoning before it answers,
+so a caller that sets a very small completion budget receives an empty
+`content`. Budget accordingly.
