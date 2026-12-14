@@ -51,6 +51,10 @@ class FilesService:
         self.root.mkdir(parents=True, exist_ok=True)
         self._resolved = self.root.resolve()
 
+    def resolve(self, relative: str) -> Path:
+        """The real path of one entry, or AppError when it leaves the file area."""
+        return self._resolve(relative)
+
     def _resolve(self, relative: str) -> Path:
         if relative.startswith("/") or ".." in Path(relative).parts:
             raise AppError("only a relative path inside the file area is allowed")
