@@ -630,5 +630,36 @@ class MediaRouteTests(unittest.TestCase):
         self.assertIn("media-src 'self'", policy)
 
 
+class DeviceRouteTests(unittest.TestCase):
+    """The settings screen can say true things about the machine."""
+
+    def setUp(self) -> None:
+        self._temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temp.cleanup)
+        self.root = Path(self._temp.name)
+        (self.root / "one.txt").write_bytes(b"x" * 32)
+        self.server = UiServer(port=0, files=FilesService(self.root))
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.thread.join(timeout=5)
+
+    def test_the_device_route_reports_storage(self) -> None:
+        with urllib.request.urlopen(self.server.url.rstrip("/") + "/api/device", timeout=10) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["storage"]["files"], 1)
+        self.assertEqual(payload["storage"]["used_bytes"], 32)
+        self.assertIn("interfaces", payload)
+        self.assertIn("battery", payload)
+
+    def test_the_settings_page_carries_the_device_card(self) -> None:
+        with urllib.request.urlopen(self.server.url.rstrip("/") + "/settings", timeout=10) as response:
+            body = response.read().decode("utf-8")
+        self.assertIn("الجهاز", body)
+        self.assertIn("مساحة الملفات", body)
+
+
 if __name__ == "__main__":
     unittest.main()

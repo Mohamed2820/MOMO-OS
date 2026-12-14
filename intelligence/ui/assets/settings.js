@@ -106,8 +106,33 @@
     });
   }
 
+  function mib(value) {
+    if (typeof value !== "number") { return "—"; }
+    return value.toFixed(1) + " ميجا";
+  }
+
+  function loadDevice() {
+    get("/api/device", function (status, payload) {
+      if (status !== 200 || !payload) { return; }
+      var storage = payload.storage || {};
+      write(document.getElementById("used"), mib(storage.used_mib));
+      write(document.getElementById("free"), mib(storage.free_mib));
+      write(document.getElementById("files"), String(storage.files || 0));
+      var interfaces = payload.interfaces || [];
+      var up = 0;
+      for (var index = 0; index < interfaces.length; index += 1) {
+        if (interfaces[index].up && !interfaces[index].loopback) { up += 1; }
+      }
+      write(document.getElementById("net"), up ? (up + " واجهة شغالة") : "مفيش واجهة شغالة");
+      var battery = payload.battery || {};
+      write(document.getElementById("battery"),
+        battery.present ? (String(battery.percent) + "% " + (battery.status || "")) : "مفيش بطارية");
+    });
+  }
+
   nodes.save.onclick = saveKey;
   nodes.clear.onclick = clearKey;
   nodes.saveZone.onclick = saveZone;
   refresh();
+  loadDevice();
 }());
