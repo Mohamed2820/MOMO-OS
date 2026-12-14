@@ -727,5 +727,63 @@ class MailFailureTests(unittest.TestCase):
         self.assertNotIn("email address", body)
 
 
+class NoticeRouteTests(unittest.TestCase):
+    """The notices page lists what happened, and a notice is text."""
+
+    def setUp(self) -> None:
+        self.server = UiServer(port=0)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.thread.join(timeout=5)
+
+    def post(self, path: str, body: dict[str, object]):
+        request = urllib.request.Request(
+            self.server.url.rstrip("/") + path,
+            data=json.dumps(body).encode("utf-8"), method="POST",
+            headers={"Content-Type": "application/json", "X-MOMO-Write": "1"},
+        )
+        return urllib.request.urlopen(request, timeout=10)
+
+    def test_the_page_is_arabic_and_right_to_left(self) -> None:
+        with urllib.request.urlopen(self.server.url.rstrip("/") + "/notices", timeout=10) as response:
+            body = response.read().decode("utf-8")
+        self.assertIn('dir="rtl"', body)
+        self.assertIn("الإشعارات", body)
+
+    def test_a_posted_notice_is_listed_and_counted(self) -> None:
+        self.post("/api/notices/post", {"title": "خلص الأمر", "source": "terminal"})
+        with urllib.request.urlopen(self.server.url.rstrip("/") + "/api/notices", timeout=10) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["count"], 1)
+        self.assertEqual(payload["notices"][0]["title"], "خلص الأمر")
+
+    def test_a_notice_can_be_dismissed(self) -> None:
+        with self.post("/api/notices/post", {"title": "واحد"}) as response:
+            created = json.loads(response.read().decode("utf-8"))
+        with self.post("/api/notices/dismiss", {"id": created["id"]}) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertTrue(payload["dismissed"])
+        self.assertEqual(payload["count"], 0)
+
+    def test_clearing_empties_the_list(self) -> None:
+        self.post("/api/notices/post", {"title": "واحد"})
+        with self.post("/api/notices/clear", {}) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["cleared"], 1)
+
+    def test_a_write_without_the_page_header_is_refused(self) -> None:
+        request = urllib.request.Request(
+            self.server.url.rstrip("/") + "/api/notices/post",
+            data=json.dumps({"title": "x"}).encode("utf-8"), method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(request, timeout=10)
+        self.assertEqual(caught.exception.code, 403)
+
+
 if __name__ == "__main__":
     unittest.main()

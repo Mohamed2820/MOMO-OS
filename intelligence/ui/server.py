@@ -34,6 +34,7 @@ from intelligence.ui.browser import Browser
 from intelligence.ui.device import device_state
 from intelligence.ui.home import HomeService
 from intelligence.ui.media import MediaService
+from intelligence.ui.notices import NoticeError, NoticeService
 from intelligence.ui.settings import SettingsError, SettingsService
 
 ASSETS = Path(__file__).resolve().parent / "assets"
@@ -50,7 +51,7 @@ SECURITY_HEADERS = {
 }
 PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html",
          "/browser": "browser.html", "/terminal": "terminal.html",
-         "/settings": "settings.html", "/mail": "mail.html", "/media": "media.html"}
+         "/settings": "settings.html", "/mail": "mail.html", "/media": "media.html", "/notices": "notices.html"}
 MAX_BODY = 8192
 # A person sees one fixed sentence per failure, never a library's or a server's own
 # words: the reason for a refusal is not the person's business, and it can leak.
@@ -145,6 +146,15 @@ class _Handler(BaseHTTPRequestHandler):
         if route == "/api/history":
             self._json(HTTPStatus.OK,
                        {"history": [visit.as_json() for visit in self.server.browser.history]})
+            return
+        if route == "/api/notices":
+            try:
+                limit = int(query.get("limit", ["20"])[0])
+            except ValueError:
+                limit = 20
+            notices = self.server.notices.listing(limit)
+            self._json(HTTPStatus.OK, {"notices": [notice.as_json() for notice in notices],
+                                       "count": self.server.notices.unread()})
             return
         if route == "/api/device":
             self._json(HTTPStatus.OK, device_state(self.server.files.root))
@@ -288,6 +298,30 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.FORBIDDEN, {"error": "not_allowed"})
             return
         body = self._body()
+        if route == "/api/notices/post":
+            try:
+                notice = self.server.notices.post(
+                    _text(body.get("title")) or "",
+                    _text(body.get("body")) or "",
+                    source=_text(body.get("source")) or "system",
+                    level=_text(body.get("level")) or "info",
+                )
+            except NoticeError:
+                self._json(HTTPStatus.BAD_REQUEST,
+                           {"error": "refused", "reason": "مش قادر أسجل الإشعار"})
+                return
+            self._json(HTTPStatus.OK, notice.as_json())
+            return
+        if route == "/api/notices/dismiss":
+            notice_id = body.get("id")
+            removed = self.server.notices.dismiss(notice_id if isinstance(notice_id, int) else -1)
+            self._json(HTTPStatus.OK, {"dismissed": removed,
+                                       "count": self.server.notices.unread()})
+            return
+        if route == "/api/notices/clear":
+            removed = self.server.notices.clear()
+            self._json(HTTPStatus.OK, {"cleared": removed, "count": 0})
+            return
         if route == "/api/mail/add":
             try:
                 port = body.get("port")
@@ -381,7 +415,8 @@ class UiServer:
                  settings: SettingsService | None = None,
                  home: HomeService | None = None,
                  mail: MailService | None = None,
-                 media: MediaService | None = None) -> None:
+                 media: MediaService | None = None,
+                 notices: NoticeService | None = None) -> None:
         if host != LOOPBACK:
             raise UiUnavailable(
                 f"the interface binds {LOOPBACK} only; refusing to serve on {host!r}"
@@ -394,6 +429,7 @@ class UiServer:
         self.home = home or HomeService(files=self.files)
         self.mail = mail or MailService()
         self.media = media or MediaService(files=self.files)
+        self.notices = notices or NoticeService()
         self._server = ThreadingHTTPServer((host, port), _Handler)
         self._server.state = self.state  # type: ignore[attr-defined]
         self._server.files = self.files  # type: ignore[attr-defined]
@@ -403,6 +439,7 @@ class UiServer:
         self._server.home = self.home  # type: ignore[attr-defined]
         self._server.mail = self.mail  # type: ignore[attr-defined]
         self._server.media = self.media  # type: ignore[attr-defined]
+        self._server.notices = self.notices  # type: ignore[attr-defined]
 
     @property
     def address(self) -> tuple[str, int]:
