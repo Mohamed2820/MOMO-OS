@@ -106,6 +106,8 @@ class ServiceTests(unittest.TestCase):
             session_factory=lambda: self.session,
             backend=None,
             require_limits=True,
+            isolation=None,
+            require_isolation=False,
         )
         result = service.submit("echo hello")
         self.assertEqual(result["status"], "unavailable")
