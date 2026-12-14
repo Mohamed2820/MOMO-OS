@@ -219,3 +219,18 @@ pre.reader.note-text {
   color: #e6edf3;
   font: inherit;
 }
+
+/* A row can hold an address and a server name, which are longer than a phone
+   is wide: the row wraps, and the text breaks rather than pushing the page
+   sideways. */
+.list .row {
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+}
+
+.row .name,
+.row .meta {
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
