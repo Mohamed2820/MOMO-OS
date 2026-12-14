@@ -195,3 +195,17 @@ stored as text:
   error text, reaches a log, an API response or a message the person sees;
 - a failed sign-in says one fixed sentence, "فشل الدخول", and the page tells the
   person to use an app-specific password rather than their main one.
+
+## 15. Notifications
+
+A notice is how a system application tells the person that something finished or
+went wrong:
+
+- the list is bounded at fifty, newest first, and lives in this process; nothing
+  is written to disk and nothing is sent anywhere;
+- a notice is plain text, and the page renders it as text, so a notice can never
+  become markup or a script;
+- a notice carries its source, its level and its time, and the person can remove
+  one or clear them all;
+- posting is a local write like any other: it needs the page's own header, so a
+  page on another origin cannot post into the list.
