@@ -209,3 +209,19 @@ went wrong:
   one or clear them all;
 - posting is a local write like any other: it needs the page's own header, so a
   page on another origin cannot post into the list.
+
+The interface posts a notice itself when something a person should know about
+happens, so the list is not something the person has to fill in by hand:
+
+- a command that exits nonzero, or that is stopped for running too long, posts a
+  warning with the exit code and nothing else;
+- a terminal that cannot run at all posts an error saying so;
+- a command that was refused, or that is waiting for a yes, posts nothing: the
+  person is already looking at that answer on the terminal page;
+- mail that fails to load, and an account that fails to save, post the same fixed
+  sentence the page shows. A notice never carries the reason a library gave, and
+  never carries a password or any part of the account it was about.
+
+A notice is written after the answer goes out, and a failure to post one never
+fails the request that caused it: the person's action is never held up by the
+list.

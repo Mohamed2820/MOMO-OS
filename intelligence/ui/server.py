@@ -34,7 +34,7 @@ from intelligence.ui.browser import Browser
 from intelligence.ui.device import device_state
 from intelligence.ui.home import HomeService
 from intelligence.ui.media import MediaService
-from intelligence.ui.notices import NoticeError, NoticeService
+from intelligence.ui.notices import MAX_TEXT, NoticeError, NoticeService
 from intelligence.ui.settings import SettingsError, SettingsService
 
 ASSETS = Path(__file__).resolve().parent / "assets"
@@ -61,6 +61,37 @@ MAIL_REASONS = {
     READ: "مش قادر أقرأ الصندوق",
     "account": "مش قادر أتعامل مع الحساب",
 }
+# A notice says what happened in the person's own words. It carries nothing a
+# library said: a reason can name a host, a path or a key.
+NOTICE_TERMINAL = "terminal"
+NOTICE_MAIL = "mail"
+
+
+def notice_for_terminal(result: dict[str, object]) -> dict[str, str] | None:
+    """What the person should hear about a command that just finished, if anything."""
+    status = result.get("status")
+    if status == "ran":
+        if result.get("timed_out") is True:
+            return {"title": "الأمر اتوقف",
+                    "body": "أخد وقت أطول من المسموح، فاتوقف قبل ما يخلص.",
+                    "level": "warn"}
+        code = result.get("exit_code")
+        if isinstance(code, int) and code != 0:
+            return {"title": "الأمر خلص بخطأ", "body": f"خرج بكود {code}.", "level": "warn"}
+        return None
+    if status in {"error", "unavailable"}:
+        return {"title": "التيرمنال ما قدرش ينفّذ الأمر",
+                "body": str(result.get("reason") or ""), "level": "error"}
+    return None
+
+
+def notice_for_mail_failure(code: str) -> dict[str, str]:
+    """One fixed sentence per mail failure: the same one the page already shows."""
+    return {"title": "البريد ما اتحدّثش",
+            "body": MAIL_REASONS.get(code, MAIL_REASONS["account"]),
+            "level": "warn"}
+
+
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
@@ -260,6 +291,16 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _note(self, source: str, note: dict[str, str] | None) -> None:
+        """Post a notice about what just happened, and never fail the request for it."""
+        if not note:
+            return
+        try:
+            self.server.notices.post(note["title"], (note.get("body") or "")[:MAX_TEXT],
+                                     source=source, level=note.get("level") or "info")
+        except NoticeError:
+            pass
+
     def _write_allowed(self) -> bool:
         """A write is same-origin and from this page, or it is not served.
 
@@ -333,6 +374,7 @@ class _Handler(BaseHTTPRequestHandler):
                     password=_text(body.get("password")) or "",
                 )
             except (MailError, ValueError):
+                self._note(NOTICE_MAIL, notice_for_mail_failure("account"))
                 self._json(HTTPStatus.BAD_REQUEST,
                            {"error": "account", "reason": MAIL_REASONS["account"]})
                 return
@@ -353,11 +395,13 @@ class _Handler(BaseHTTPRequestHandler):
                 result = self.server.mail.fetch(_text(body.get("id")) or "",
                                                 limit if isinstance(limit, int) else 20)
             except MailConnectionError as error:
+                self._note(NOTICE_MAIL, notice_for_mail_failure(error.code))
                 self._json(HTTPStatus.BAD_REQUEST,
                            {"error": error.code,
                             "reason": MAIL_REASONS.get(error.code, MAIL_REASONS[READ])})
                 return
             except MailError:
+                self._note(NOTICE_MAIL, notice_for_mail_failure("account"))
                 self._json(HTTPStatus.BAD_REQUEST,
                            {"error": "account", "reason": MAIL_REASONS["account"]})
                 return
@@ -389,7 +433,9 @@ class _Handler(BaseHTTPRequestHandler):
             if not isinstance(command, str) or not command.strip():
                 self._json(HTTPStatus.BAD_REQUEST, {"error": "no_command"})
                 return
-            self._json(HTTPStatus.OK, self.server.terminal.submit(command))
+            result = self.server.terminal.submit(command)
+            self._note(NOTICE_TERMINAL, notice_for_terminal(result))
+            self._json(HTTPStatus.OK, result)
             return
         if route == "/api/terminal/approve":
             approval_id = body.get("id")
@@ -397,7 +443,9 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(HTTPStatus.BAD_REQUEST, {"error": "no_id"})
                 return
             if body.get("allow") is True:
-                self._json(HTTPStatus.OK, self.server.terminal.approve(approval_id))
+                result = self.server.terminal.approve(approval_id)
+                self._note(NOTICE_TERMINAL, notice_for_terminal(result))
+                self._json(HTTPStatus.OK, result)
             else:
                 self._json(HTTPStatus.OK, self.server.terminal.deny(approval_id))
             return
