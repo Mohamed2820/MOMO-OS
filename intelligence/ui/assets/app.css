@@ -1,0 +1,104 @@
+/* Written for old WebViews: no custom properties, no CSS grid, no logical
+   properties. Flexbox with wrapping and explicit colours work from Chrome 29,
+   which is what an Android 4.4 device ships. */
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #0d1117;
+  color: #e6edf3;
+  font-family: "Noto Kufi Arabic", "Droid Arabic Kufi", "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+body { padding: 16px; }
+
+.bar {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  padding: 12px 16px;
+  margin: 0 0 16px;
+  border: 1px solid #30363d;
+  border-radius: 14px;
+  background: #161b22;
+}
+
+.bar h1 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  color: #e6edf3;
+}
+
+.card {
+  border: 1px solid #30363d;
+  border-radius: 16px;
+  background: #161b22;
+  padding: 16px;
+  margin: 0 0 16px;
+}
+
+.card h2 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #8b949e;
+}
+
+.facts {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+}
+
+.facts .fact {
+  -webkit-flex: 1 1 150px;
+  flex: 1 1 150px;
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  margin-left: 10px;
+}
+
+.facts .fact:first-child { margin-left: 0; }
+
+.facts .label {
+  display: block;
+  color: #8b949e;
+  font-size: 13px;
+}
+
+.facts .value {
+  display: block;
+  margin: 4px 0 0;
+  font-size: 16px;
+  color: #e6edf3;
+  word-break: break-word;
+}
+
+.pill {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid #2f81f7;
+  color: #2f81f7;
+  font-size: 14px;
+}
+
+footer.bar {
+  color: #8b949e;
+  font-size: 13px;
+  margin-top: 0;
+}
