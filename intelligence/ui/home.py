@@ -69,6 +69,8 @@ APPLICATIONS: tuple[Application, ...] = (
                 ("notes", "notepad", "ملاحظات", "ملاحظة", "مذكرة")),
     Application("music", "الموسيقى", "/music", "مشغّل لملفاتك الصوتية",
                 ("music", "player", "audio", "موسيقى", "أغاني", "مشغل")),
+    Application("install", "مثبّت التطبيقات", "/install", "تجهيز ملفات التطبيقات",
+                ("install", "apk", "مثبت", "تثبيت", "تطبيقات")),
 )
 
 
