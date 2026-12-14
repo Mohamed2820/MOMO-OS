@@ -38,10 +38,7 @@ jobs:
           grep -q "Do not" docs/SECURITY.md
           echo "Repository validation passed."
       - name: Install native security test dependency
-        # bubblewrap is the terminal's kernel wall: without it the isolation
-        # tests refuse to skip silently, so the job installs it rather than
-        # letting the wall go untested.
-        run: sudo apt-get update && sudo apt-get install -y libseccomp-dev bubblewrap
+        run: sudo apt-get update && sudo apt-get install -y libseccomp-dev
       - name: Install schema validation dependency
         run: python3 -m pip install -r requirements-dev.txt
       - name: Generate the Buildroot runtime mirror
@@ -83,6 +80,14 @@ jobs:
           sysctl kernel.apparmor_restrict_unprivileged_userns || true
       - name: Install the native seccomp and sandbox dependencies
         run: sudo apt-get update && sudo apt-get install -y libseccomp-dev busybox-static bubblewrap
+      - name: Run the terminal isolation tests
+        shell: bash
+        # The kernel walls need bubblewrap and the ability to build namespaces,
+        # which is exactly what this job sets up. A binary that exists is not
+        # isolation, so these tests run where the walls can really be built.
+        run: |
+          set -euo pipefail
+          timeout --signal=KILL 300 python3 -m unittest tests.test_terminal_isolation -v
       - name: Run the adversarial sandbox self-test
         shell: bash
         run: |
