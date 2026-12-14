@@ -75,6 +75,7 @@ class TerminalSession:
     def __init__(self, workspace: Path, shell: str | None = None,
                  limits: CgroupLimits | None = None,
                  backend: CgroupBackend | None = None,
+                 isolation=None,
                  max_output_bytes: int = MAX_OUTPUT_BYTES,
                  default_timeout: float = DEFAULT_TIMEOUT) -> None:
         self.workspace = Path(workspace).expanduser()
@@ -83,6 +84,7 @@ class TerminalSession:
         self.shell = shell or find_shell()
         self.limits = limits
         self.backend = backend
+        self.isolation = isolation
         self.max_output_bytes = max_output_bytes
         self.default_timeout = default_timeout
         self._process: subprocess.Popen | None = None
@@ -102,7 +104,7 @@ class TerminalSession:
         master, slave = pty.openpty()
         try:
             self._process = subprocess.Popen(  # noqa: S603 - a fixed shell, no shell=True
-                [self.shell], stdin=slave, stdout=slave, stderr=slave,
+                self._argv(), stdin=slave, stdout=slave, stderr=slave,
                 cwd=str(self.workspace), env=self._environment(),
                 start_new_session=True, preexec_fn=move, close_fds=True,
             )
@@ -241,6 +243,12 @@ class TerminalSession:
                     return
             except OSError:
                 return
+
+    def _argv(self) -> list[str]:
+        """The shell itself, or the shell behind the kernel's walls."""
+        if self.isolation is None:
+            return [self.shell]
+        return self.isolation.command(self.shell, self.workspace)
 
     def _environment(self) -> dict[str, str]:
         return {
