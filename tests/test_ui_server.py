@@ -661,5 +661,71 @@ class DeviceRouteTests(unittest.TestCase):
         self.assertIn("مساحة الملفات", body)
 
 
+class MailFailureTests(unittest.TestCase):
+    """A failure says one fixed sentence, and never the server's own words."""
+
+    def setUp(self) -> None:
+        self._temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temp.cleanup)
+        self.root = Path(self._temp.name) / "mail"
+        self.store = MailStore(self.root)
+        self.server = UiServer(port=0, mail=MailService(store=self.store))
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.account = self.store.add(address="someone@example.com", host="imap.example.com",
+                                      port=993, username="someone@example.com",
+                                      password="made-up-mail-password-1234")
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.thread.join(timeout=5)
+
+    def post(self, path: str, body: dict[str, object]):
+        request = urllib.request.Request(
+            self.server.url.rstrip("/") + path,
+            data=json.dumps(body).encode("utf-8"), method="POST",
+            headers={"Content-Type": "application/json", "X-MOMO-Write": "1"},
+        )
+        return urllib.request.urlopen(request, timeout=10)
+
+    def test_a_refused_sign_in_says_only_that_the_sign_in_failed(self) -> None:
+        class Refusing:
+            def login(self, username, password):
+                raise OSError("AUTHENTICATIONFAILED: user someone@example.com bad password")
+
+            def select(self, *args, **kwargs):
+                return "OK", [b"0"]
+
+            def search(self, *args, **kwargs):
+                return "OK", [b""]
+
+            def fetch(self, *args, **kwargs):
+                return "OK", []
+
+            def logout(self):
+                pass
+
+        from intelligence.mail.imap import ImapClient
+
+        self.server.mail._imap_factory = lambda host, port, **kwargs: ImapClient(
+            host, port, factory=lambda h, p, t: Refusing())
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            self.post("/api/mail/fetch", {"id": self.account.id})
+        self.assertEqual(caught.exception.code, 400)
+        body = caught.exception.read().decode("utf-8")
+        self.assertIn("فشل الدخول", body)
+        self.assertNotIn("AUTHENTICATIONFAILED", body)
+        self.assertNotIn("someone@example.com bad password", body)
+        self.assertNotIn("OSError", body)
+
+    def test_a_bad_account_says_one_sentence(self) -> None:
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            self.post("/api/mail/add", {"address": "nope", "host": "imap.example.com",
+                                        "port": 993, "password": "made-up-password-1234"})
+        body = caught.exception.read().decode("utf-8")
+        self.assertIn("مش قادر أتعامل مع الحساب", body)
+        self.assertNotIn("email address", body)
+
+
 if __name__ == "__main__":
     unittest.main()
