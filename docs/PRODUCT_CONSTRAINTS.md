@@ -112,3 +112,19 @@ not hold up in the probe counts as no isolation, and the terminal refuses to run
 The adversarial tests run with the policy skipped on purpose, so a refusal there
 is the kernel's: escapes through the filesystem, a symlink out of the folder, a
 mount, and a network connection are all refused by the kernel.
+
+## 9. Settings, and the key the person brings
+
+MOMO ships with no key and no account. The person brings their own model
+provider and their own key, and the settings application stores them on the
+device:
+
+- `settings.json` holds the provider, the model name and the time zone, written
+  with mode 0600 in a directory only this user can enter.
+- `secrets/<provider>.key` holds the API key, written 0600, and nothing in the
+  interface ever reads it back: the state says a key is present, never what it
+  is, and no response, log or settings file contains it.
+- A path that cannot be made private is a refusal rather than a saved key,
+  because a key on a readable path is not stored, it is leaked.
+- No key is compiled into the app, committed to the repository, or shipped in an
+  APK. The build carries none, and the first run has none.

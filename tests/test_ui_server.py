@@ -13,6 +13,7 @@ from intelligence.net.fetch import FetchRefused, Page
 from intelligence.ui.apps import AppError, FilesService, clock_state
 from intelligence.ui.browser import Browser
 from intelligence.ui.server import ASSETS, UiServer, UiUnavailable, build_state
+from intelligence.ui.settings import SettingsService
 
 
 class UiServerTests(unittest.TestCase):
@@ -404,6 +405,70 @@ class TerminalUiTests(unittest.TestCase):
             log = json.loads(response.read().decode("utf-8"))
         self.assertTrue(state["limits_available"])
         self.assertEqual(log["entries"][0]["command"], "echo hi")
+
+
+class SettingsRouteTests(unittest.TestCase):
+    """The settings page saves a key, and no response ever repeats it."""
+
+    KEY = "gsk_route_test_key_0987654321"
+
+    def setUp(self) -> None:
+        self._temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temp.cleanup)
+        self.root = Path(self._temp.name) / ".momo"
+        self.server = UiServer(port=0, settings=SettingsService(self.root))
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.thread.join(timeout=5)
+
+    def post(self, path: str, body: dict[str, object]):
+        request = urllib.request.Request(
+            self.server.url.rstrip("/") + path,
+            data=json.dumps(body).encode("utf-8"), method="POST",
+            headers={"Content-Type": "application/json", "X-MOMO-Write": "1"},
+        )
+        return urllib.request.urlopen(request, timeout=10)
+
+    def test_the_settings_page_is_arabic_and_right_to_left(self) -> None:
+        with urllib.request.urlopen(self.server.url.rstrip("/") + "/settings", timeout=10) as response:
+            body = response.read().decode("utf-8")
+        self.assertIn('dir="rtl"', body)
+        self.assertIn("الإعدادات", body)
+
+    def test_a_saved_key_never_comes_back_in_a_response(self) -> None:
+        with self.post("/api/settings/save",
+                       {"provider": "groq", "model": "openai/gpt-oss-120b",
+                        "key": self.KEY}) as response:
+            saved = response.read().decode("utf-8")
+        with urllib.request.urlopen(self.server.url.rstrip("/") + "/api/settings/state", timeout=10) as response:
+            state = response.read().decode("utf-8")
+        self.assertNotIn(self.KEY, saved)
+        self.assertNotIn(self.KEY, state)
+        self.assertIn('"key_present": true', state)
+
+    def test_a_write_without_the_page_header_is_refused(self) -> None:
+        request = urllib.request.Request(
+            self.server.url.rstrip("/") + "/api/settings/save",
+            data=json.dumps({"provider": "groq", "key": self.KEY}).encode("utf-8"),
+            method="POST", headers={"Content-Type": "application/json"},
+        )
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(request, timeout=10)
+        self.assertEqual(caught.exception.code, 403)
+
+    def test_an_unknown_provider_is_a_bad_request(self) -> None:
+        with self.assertRaises(urllib.error.HTTPError) as caught:
+            self.post("/api/settings/save", {"provider": "nope", "key": self.KEY})
+        self.assertEqual(caught.exception.code, 400)
+
+    def test_the_key_can_be_cleared(self) -> None:
+        self.post("/api/settings/save", {"provider": "groq", "key": self.KEY})
+        with self.post("/api/settings/clear-key", {"provider": "groq"}) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertFalse(payload["key_present"])
 
 
 if __name__ == "__main__":

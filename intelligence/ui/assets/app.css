@@ -206,3 +206,16 @@ pre.reader.note-text {
   font-family: "Noto Kufi Arabic", "Droid Arabic Kufi", "Segoe UI", system-ui, sans-serif;
   font-size: 14px;
 }
+
+/* The settings page offers a choice as well as text: a select has to look like
+   the fields beside it. */
+.address select {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  padding: 10px 12px;
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  background: #0d1117;
+  color: #e6edf3;
+  font: inherit;
+}
