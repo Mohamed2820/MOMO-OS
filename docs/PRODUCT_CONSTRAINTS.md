@@ -359,3 +359,6 @@ Android is a layer the owner turns on, not a foundation:
   reads the host's capabilities and describes the container; it starts nothing, and
   `docs/ANDROID_COMPAT.md` records the line between what is proven and what is a
   plan.
+- an image is downloaded only after the owner says yes, over https, and only when
+  the bytes match the sha256 in the plan; a mismatch is deleted and reported, and a
+  second start verifies the file it already has instead of fetching it again.
