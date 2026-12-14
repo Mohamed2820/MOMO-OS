@@ -275,3 +275,7 @@ pre.reader.note-text {
 }
 
 #player audio { width: 100%; }
+
+/* The camera preview and a captured still fill the card instead of pushing past it. */
+#preview { width: 100%; max-width: 100%; height: auto; display: block; border-radius: 8px;
+  background: #0b0f14; margin: 8px 0; }
