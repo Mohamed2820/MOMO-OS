@@ -38,7 +38,10 @@ jobs:
           grep -q "Do not" docs/SECURITY.md
           echo "Repository validation passed."
       - name: Install native security test dependency
-        run: sudo apt-get update && sudo apt-get install -y libseccomp-dev
+        # bubblewrap is the terminal's kernel wall: without it the isolation
+        # tests refuse to skip silently, so the job installs it rather than
+        # letting the wall go untested.
+        run: sudo apt-get update && sudo apt-get install -y libseccomp-dev bubblewrap
       - name: Install schema validation dependency
         run: python3 -m pip install -r requirements-dev.txt
       - name: Generate the Buildroot runtime mirror
