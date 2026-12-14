@@ -59,7 +59,7 @@ PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html",
          "/browser": "browser.html", "/terminal": "terminal.html",
          "/settings": "settings.html", "/mail": "mail.html", "/media": "media.html",
          "/notices": "notices.html", "/calendar": "calendar.html",
-         "/contacts": "contacts.html", "/camera": "camera.html", "/calculator": "calculator.html", "/notes": "notes.html"}
+         "/contacts": "contacts.html", "/camera": "camera.html", "/calculator": "calculator.html", "/notes": "notes.html", "/music": "music.html"}
 MAX_BODY = 8192
 # A still arrives as a base64 data URL, so this one route reads more than a form.
 MAX_CAPTURE_BODY = 12 * 1024 * 1024
