@@ -72,6 +72,11 @@ def open_policy() -> ExecutorPolicy:
     )
 
 
+# busybox is not always at /bin: on some hosts it is installed in /usr/bin, and
+# a test that hardcodes one path fails for the path rather than for the wall.
+BUSYBOX = shutil.which("busybox") or "/bin/busybox"
+
+
 class Supervisor:
     """The launcher the runtime uses for every planned operation."""
 
@@ -125,6 +130,8 @@ def available() -> tuple[bool, str]:
     for tool in ("unshare", "bwrap", "busybox"):
         if shutil.which(tool) is None:
             return False, f"{tool} is not installed"
+    if not BUSYBOX:
+        return False, "busybox is not installed"
     if not WORKER.exists():
         return False, f"the worker is missing at {WORKER}"
     for entry in ("user", "pid", "mnt", "ipc", "uts", "net"):
@@ -355,7 +362,7 @@ class AdversarialMatrixTests(unittest.TestCase):
     def test_reading_etc_passwd_inside_the_private_root_fails(self) -> None:
         script = "if [ -e /etc/passwd ]; then cat /etc/passwd; else echo ABSENT; fi"
         result = self.supervisor.run(
-            ["/bin/busybox", "sh", "-c", script], root_isolation=True,
+            [BUSYBOX, "sh", "-c", script], root_isolation=True,
         )
         self.assertIn("ABSENT", result.stdout)
         self.assertNotIn("root:", result.stdout)
