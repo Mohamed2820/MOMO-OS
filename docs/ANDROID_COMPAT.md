@@ -55,6 +55,14 @@ device with root. The first half is in `intelligence/compat/image.py`.
 - `verify()` answers whether a file already on disk is the image the plan names, so
   a second start does not fetch it again.
 
+## The screen that asks
+
+`/android` shows the layer's real state and nothing more: off, the kernel pieces this
+host is missing (read from the probe, not guessed), whether a source is recorded, and
+the exact sentence a start would fail with, which comes from the same function that
+would refuse it. Recording a source records the owner's agreement to one `https` url
+and one sha256; it does not download, and the page says the download is not wired up.
+
 ## Still open, and needs a device
 
 - creating and starting the container from a real image, and proving the rendered
