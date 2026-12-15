@@ -4,6 +4,8 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import shutil
+import subprocess
 import tempfile
 import unittest
 import zipfile
@@ -18,6 +20,7 @@ from intelligence.compat.waydroid import (
     Part,
     WaydroidError,
     assemble_plan,
+    assemble_unprivileged,
     config_text,
     install,
     newest,
@@ -188,6 +191,64 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(sum(1 for line in plan if line.startswith("umount")), 2)
 
 
+def make_image(path: Path, marker: str) -> None:
+    """A tiny real ext4 image with one file in it, built with the host's own tools."""
+    subprocess.run(["dd", "if=/dev/zero", "of=" + str(path), "bs=1M", "count=16"],
+                   check=True, capture_output=True)
+    subprocess.run(["mkfs.ext4", "-q", "-F", str(path)], check=True, capture_output=True)
+    seed = path.parent / (marker + ".seed")
+    seed.write_text(marker, encoding="utf-8")
+    subprocess.run(["debugfs", "-w", "-R", "write " + str(seed) + " /" + marker + ".txt",
+                    str(path)], check=True, capture_output=True)
+
+
+@unittest.skipUnless(shutil.which("mkfs.ext4") and shutil.which("debugfs"),
+                     "this host has no e2fsprogs to build and read a test image")
+class UnprivilegedAssemblyTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temp.cleanup)
+        self.root = Path(self._temp.name)
+        self.system = self.root / "system.img"
+        self.vendor = self.root / "vendor.img"
+        make_image(self.system, "system-marker")
+        make_image(self.vendor, "vendor-marker")
+
+    def test_both_images_are_read_into_one_private_rootfs(self) -> None:
+        result = assemble_unprivileged(self.system, self.vendor, self.root / "rootfs")
+        tree = self.root / "rootfs"
+        self.assertTrue((tree / "system-marker.txt").is_file())
+        self.assertTrue((tree / "vendor-marker.txt").is_file())
+        self.assertEqual((tree / "system-marker.txt").read_text(encoding="utf-8"),
+                         "system-marker")
+        self.assertGreaterEqual(result["files"], 2)
+        self.assertEqual(tree.stat().st_mode & 0o777, 0o700)
+
+    def test_it_says_ownership_was_not_preserved(self) -> None:
+        result = assemble_unprivileged(self.system, self.vendor, self.root / "rootfs")
+        self.assertFalse(result["owner_preserved"])
+        self.assertIn("مش إقلاع", result["note"])
+
+    def test_a_missing_image_is_refused(self) -> None:
+        with self.assertRaises(WaydroidError):
+            assemble_unprivileged(self.system, self.root / "nothing.img", self.root / "rootfs")
+
+    def test_a_file_that_is_not_an_image_is_refused(self) -> None:
+        fake = self.root / "fake.img"
+        fake.write_bytes(b"not ext4 at all")
+        with self.assertRaises(WaydroidError):
+            assemble_unprivileged(fake, fake, self.root / "rootfs")
+
+    def test_a_host_without_debugfs_says_so(self) -> None:
+        import intelligence.compat.waydroid as module
+        original = module.shutil.which
+        module.shutil.which = lambda name: None
+        self.addCleanup(setattr, module.shutil, "which", original)
+        with self.assertRaises(WaydroidError) as caught:
+            assemble_unprivileged(self.system, self.vendor, self.root / "rootfs")
+        self.assertIn("debugfs", str(caught.exception))
+
+
 class InstallTests(unittest.TestCase):
     def setUp(self) -> None:
         self._temp = tempfile.TemporaryDirectory()
@@ -259,8 +320,11 @@ class InstallTests(unittest.TestCase):
     def test_nothing_in_this_module_starts_a_container(self) -> None:
         source = Path(__import__("intelligence.compat.waydroid", fromlist=["x"]).__file__).read_text(
             encoding="utf-8")
-        for forbidden in ("subprocess", "os.system", "lxc-start", "waydroid session"):
+        for forbidden in ("os.system", "lxc-start", "waydroid session", "shell=True"):
             self.assertNotIn(forbidden, source)
+        # The one process this module runs is debugfs, and nothing else.
+        self.assertEqual(source.count("subprocess.run("), 1)
+        self.assertIn('"debugfs"', source)
 
 
 if __name__ == "__main__":
