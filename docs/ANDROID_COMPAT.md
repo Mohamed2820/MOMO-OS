@@ -115,11 +115,22 @@ refuses, so nothing has been downloaded, unpacked or assembled.
 
 ### Re-pinning
 
-The system pin is the newest build the VANILLA index published when this was written
-(`lineage-20.0-20260403-VANILLA-waydroid_x86_64-system.zip`). The vendor pin is the
-newest MAINLINE vendor build (`lineage-20.0-20261022-MAINLINE-waydroid_x86_64-vendor.zip`).
-To re-pin, replace that one tuple entry with the entry the index publishes, and run
-`verify_against_index` to prove it matches.
+Each pin records the `.datetime` of the index entry it came from, so a pin says which
+build it is instead of only which file name. Today's pins are
+`lineage-20.0-20260927-VANILLA-waydroid_x86_64-system.zip` (847,449,341 bytes,
+sha256 `0535527…d3bd8a`, published 1790539062) and
+`lineage-20.0-20261022-MAINLINE-waydroid_x86_64-vendor.zip` (189,818,691 bytes,
+sha256 `91663c3…9648ac`, published 1792667170).
+
+**The array's order is not the answer.** The published index has been served
+newest-first, and a cached copy was once served with an older entry first. Choosing
+"the newest" therefore means `newest()`, which takes the entry with the greatest
+`.datetime` and returns the value it used; it never reads `[0]` or `[-1]`. A test
+pins that down with a reversed array and with the newest entry in the middle.
+
+To re-pin: take the entry `newest()` returns, replace that one tuple entry, record its
+`.datetime` in `published`, and run `verify_against_index` to prove the pin matches
+the channel.
 
 ## Still open, and needs a device
 
