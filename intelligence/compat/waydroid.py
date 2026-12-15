@@ -59,6 +59,9 @@ class Part:
     url: str
     inner: str
     inner_bytes: int
+    # The .datetime of the index entry this pin was taken from, so a re-pin can say
+    # which entry it used instead of trusting an array's order.
+    published: int = 0
 
     def plan(self) -> ImagePlan:
         return ImagePlan(url=self.url, sha256=self.sha256, bytes=self.bytes,
@@ -67,21 +70,23 @@ class Part:
     def as_json(self) -> dict[str, object]:
         return {"kind": self.kind, "filename": self.filename, "bytes": self.bytes,
                 "sha256": self.sha256, "index": self.index, "url": self.url,
-                "inner": self.inner, "inner_bytes": self.inner_bytes}
+                "inner": self.inner, "inner_bytes": self.inner_bytes,
+                "published": self.published}
 
 
 # Pinned from the official channels. The system pin is the newest the VANILLA index
 # published when this was written; `verify_against_index` is what keeps it honest.
 PINNED: tuple[Part, ...] = (
     Part(kind="system",
-         filename="lineage-20.0-20260403-VANILLA-waydroid_x86_64-system.zip",
-         bytes=838353482,
-         sha256="2e343b14c649a685853e7957ac34feb1ca110425d78a47ebad764caae24116a8",
+         filename="lineage-20.0-20260927-VANILLA-waydroid_x86_64-system.zip",
+         bytes=847449341,
+         sha256="053552725bf4ae25e2d3f7e6f1947203294aa9d73dc17fe1f3abe646e5d3bd8a",
          index=INDEX_SYSTEM,
          url="https://sourceforge.net/projects/waydroid/files/images/system/lineage/"
-             "waydroid_x86_64/lineage-20.0-20260403-VANILLA-waydroid_x86_64-system.zip/download",
+             "waydroid_x86_64/lineage-20.0-20260927-VANILLA-waydroid_x86_64-system.zip/download",
          inner="system.img",
-         inner_bytes=1827717120),
+         inner_bytes=1827717120,
+         published=1790539062),
     Part(kind="vendor",
          filename="lineage-20.0-20261022-MAINLINE-waydroid_x86_64-vendor.zip",
          bytes=189818691,
@@ -90,7 +95,8 @@ PINNED: tuple[Part, ...] = (
          url="https://sourceforge.net/projects/waydroid/files/images/vendor/"
              "waydroid_x86_64/lineage-20.0-20261022-MAINLINE-waydroid_x86_64-vendor.zip/download",
          inner="vendor.img",
-         inner_bytes=562388992),
+         inner_bytes=562388992,
+         published=1792667170),
 )
 
 
@@ -100,6 +106,40 @@ def part(kind: str) -> Part:
         if item.kind == kind:
             return item
     raise WaydroidError("مفيش صورة متسجّلة بالنوع ده: " + ", ".join(p.kind for p in PINNED))
+
+
+def newest(stream) -> tuple[dict[str, object], int]:
+    """The entry with the greatest .datetime, whatever order the array is in.
+
+    The published arrays have been seen newest-first and not; a re-pin must not
+    depend on either. Returns the entry and the .datetime that chose it.
+    """
+    raw = stream.read(MAX_INDEX_BYTES)
+    close = getattr(stream, "close", None)
+    if callable(close):
+        close()
+    try:
+        parsed = json.loads(raw.decode("utf-8", "replace"))
+    except ValueError as error:
+        raise WaydroidError("فهرس الصور مش مقروء") from error
+    entries = parsed.get("response") if isinstance(parsed, dict) else None
+    if not isinstance(entries, list):
+        raise WaydroidError("فهرس الصور مش بالشكل المتوقع")
+    best: tuple[dict[str, object], int] | None = None
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        try:
+            moment = int(entry.get("datetime") or -1)
+        except (TypeError, ValueError):
+            continue
+        if moment < 0:
+            continue
+        if best is None or moment > best[1]:
+            best = (entry, moment)
+    if best is None:
+        raise WaydroidError("الفهرس مفيهوش أي إصدار")
+    return best
 
 
 def verify_against_index(item: Part, opener: Callable[[str], object] | None = None) -> bool:
@@ -263,5 +303,5 @@ def _forget(path: Path) -> None:
 
 
 __all__ = ["CONFIG_NAME", "INDEX_SYSTEM", "INDEX_VENDOR", "MIRROR", "PINNED", "Part",
-           "ROOTFS_PATH", "WaydroidError", "assemble_plan", "config_text", "install", "part",
-           "unpack", "verify_against_index"]
+           "ROOTFS_PATH", "WaydroidError", "assemble_plan", "config_text", "install",
+           "newest", "part", "unpack", "verify_against_index"]
