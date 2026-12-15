@@ -362,3 +362,7 @@ Android is a layer the owner turns on, not a foundation:
 - an image is downloaded only after the owner says yes, over https, and only when
   the bytes match the sha256 in the plan; a mismatch is deleted and reported, and a
   second start verifies the file it already has instead of fetching it again.
+- the Android screen reports the layer's real state: off, which kernel pieces are
+  missing, whether a source is recorded, and the exact sentence a start would fail
+  with. It never says a container ran or an image arrived, and recording a source is
+  not a download.

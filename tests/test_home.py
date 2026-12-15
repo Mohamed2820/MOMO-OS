@@ -73,7 +73,8 @@ class HomeTests(unittest.TestCase):
         self.assertEqual(pages, {"/files", "/clock", "/browser", "/terminal", "/settings",
                                  "/calendar", "/contacts", "/camera",
                                  "/calculator", "/notes",
-                                 "/music", "/install"})
+                                 "/music", "/install",
+                                 "/android"})
 
 
 if __name__ == "__main__":
