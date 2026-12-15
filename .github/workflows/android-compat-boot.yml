@@ -59,6 +59,12 @@ jobs:
                 BINDER=no
                 grep -q binderfs /proc/mounts && BINDER=yes
                 echo "PROBE binderfs mounted: $BINDER"
+                # Ubuntu's binderfs comes up with anbox-* names; waydroid looks for
+                # binder, hwbinder and vndbinder. Give it the names it asks for.
+                for dev in binder hwbinder vndbinder; do
+                  [ -e "/dev/binderfs/$dev" ] || ln -s "/dev/binderfs/anbox-$dev" "/dev/binderfs/$dev"
+                done
+                echo "PROBE binderfs names: $(ls /dev/binderfs | tr '\n' ' ')"
 
                 curl -s https://repo.waydro.id | bash || echo "PROBE waydroid repo script failed"
                 apt-get install -y waydroid || echo "PROBE waydroid install failed"
