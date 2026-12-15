@@ -10,6 +10,11 @@
     sha256: document.getElementById("sha256"),
     name: document.getElementById("name"),
     source: document.getElementById("source"),
+    image: document.getElementById("image"),
+    confirm: document.getElementById("confirm"),
+    download: document.getElementById("download"),
+    yes: document.getElementById("yes"),
+    no: document.getElementById("no"),
     error: document.getElementById("error"),
     enable: document.getElementById("enable"),
     disable: document.getElementById("disable"),
@@ -73,6 +78,11 @@
         nodes.caps.appendChild(capRow(order[index], caps[order[index]] === true));
       }
     }
+    if (payload.image) {
+      write(nodes.image, "الصورة على الجهاز: " + payload.image);
+    } else {
+      write(nodes.image, "مفيش صورة على الجهاز.");
+    }
     if (payload.source) {
       write(nodes.source, "المصدر المسجّل: " + payload.source.name + " · " + payload.source.sha256);
     } else {
@@ -113,5 +123,20 @@
     };
   }
   if (nodes.forget) { nodes.forget.onclick = function () { act("/api/android/forget", {}); }; }
+  if (nodes.download) {
+    // Two steps on purpose: the source being recorded is not a yes to downloading.
+    nodes.download.onclick = function () {
+      if (nodes.confirm) { nodes.confirm.hidden = false; }
+    };
+  }
+  if (nodes.no) {
+    nodes.no.onclick = function () { if (nodes.confirm) { nodes.confirm.hidden = true; } };
+  }
+  if (nodes.yes) {
+    nodes.yes.onclick = function () {
+      if (nodes.confirm) { nodes.confirm.hidden = true; }
+      act("/api/android/download", { confirm: true });
+    };
+  }
   load();
 }());
