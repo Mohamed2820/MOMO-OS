@@ -110,7 +110,7 @@ jobs:
                 fi
                 INIT=no; [ $? -eq 0 ] && INIT=yes
                 echo "PROBE init exit: $INIT"
-                tail -15 /root/init.log
+                sed 's/^/PROBE init: /' /root/init.log | tail -12
                 ls -l /var/lib/waydroid/images 2>&1 | head -5
 
                 echo "PROBE starting the container service and the session"
@@ -124,7 +124,11 @@ jobs:
                   if echo "$status" | grep -qi "RUNNING"; then SESSION=RUNNING; break; fi
                 done
                 echo "PROBE session: $SESSION"
-                tail -20 /root/session.log
+                sed 's/^/PROBE sessionlog: /' /root/session.log | tail -25
+                echo "PROBE container start by hand:"
+                waydroid container start 2>&1 | sed 's/^/PROBE container: /' | tail -10
+                echo "PROBE binderfs contents: $(ls /dev/binderfs 2>&1 | tr '\n' ' ')"
+                echo "PROBE lxc version: $(lxc-start --version 2>&1)"
 
                 echo "PROBE installing a demo app"
                 apt-get install -y wget
