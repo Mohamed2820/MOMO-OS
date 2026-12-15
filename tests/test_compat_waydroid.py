@@ -20,6 +20,7 @@ from intelligence.compat.waydroid import (
     assemble_plan,
     config_text,
     install,
+    newest,
     part,
     unpack,
     verify_against_index,
@@ -56,6 +57,34 @@ class PinTests(unittest.TestCase):
         self.assertEqual(part("vendor").inner, "vendor.img")
         with self.assertRaises(WaydroidError):
             part("boot")
+
+    def test_the_pin_carries_the_datetime_it_was_taken_from(self) -> None:
+        for item in PINNED:
+            with self.subTest(kind=item.kind):
+                self.assertGreater(item.published, 0)
+                self.assertEqual(item.as_json()["published"], item.published)
+
+    def test_the_newest_entry_is_chosen_by_datetime_not_by_position(self) -> None:
+        # Newest in the middle, and the array in no useful order: position must not
+        # decide which build is pinned.
+        entries = {"response": [{"datetime": 100, "filename": "old.zip"},
+                                {"datetime": 900, "filename": "newest.zip"},
+                                {"datetime": 500, "filename": "middle.zip"}]}
+        entry, moment = newest(io.BytesIO(json.dumps(entries).encode()))
+        self.assertEqual(entry["filename"], "newest.zip")
+        self.assertEqual(moment, 900)
+
+    def test_a_reversed_index_still_yields_the_newest(self) -> None:
+        entries = {"response": [{"datetime": 900, "filename": "newest.zip"},
+                                {"datetime": 500, "filename": "middle.zip"},
+                                {"datetime": 100, "filename": "old.zip"}]}
+        self.assertEqual(newest(io.BytesIO(json.dumps(entries).encode()))[0]["filename"],
+                         "newest.zip")
+
+    def test_an_index_without_a_usable_datetime_is_refused(self) -> None:
+        for body in ({"response": []}, {"response": [{"filename": "x"}]}, {"response": 5}):
+            with self.subTest(body=body), self.assertRaises(WaydroidError):
+                newest(io.BytesIO(json.dumps(body).encode()))
 
     def test_a_pin_is_checked_against_the_official_index(self) -> None:
         item = PINNED[1]
