@@ -29,6 +29,7 @@ from intelligence.mail.service import MailService
 from intelligence.mail.store import MailError
 from intelligence.net.fetch import FetchRefused
 from intelligence.terminal.service import TerminalService
+from intelligence.ui.android import AndroidError, AndroidService
 from intelligence.ui.apps import AppError, FilesService, clock_state
 from intelligence.ui.browser import Browser
 from intelligence.ui.calculator import CalculatorError
@@ -60,7 +61,7 @@ PAGES = {"/": "index.html", "/files": "files.html", "/clock": "clock.html",
          "/browser": "browser.html", "/terminal": "terminal.html",
          "/settings": "settings.html", "/mail": "mail.html", "/media": "media.html",
          "/notices": "notices.html", "/calendar": "calendar.html",
-         "/contacts": "contacts.html", "/camera": "camera.html", "/calculator": "calculator.html", "/notes": "notes.html", "/music": "music.html", "/install": "install.html"}
+         "/contacts": "contacts.html", "/camera": "camera.html", "/calculator": "calculator.html", "/notes": "notes.html", "/music": "music.html", "/install": "install.html", "/android": "android.html"}
 MAX_BODY = 8192
 # A still arrives as a base64 data URL, so this one route reads more than a form.
 MAX_CAPTURE_BODY = 12 * 1024 * 1024
@@ -239,6 +240,14 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             self._json(HTTPStatus.OK, {"photos": [photo.as_json() for photo in photos],
                                        "count": len(photos)})
+            return
+        if route == "/api/android":
+            try:
+                state = self.server.android.state()
+            except AndroidError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, state.as_json())
             return
         if route == "/api/installer":
             try:
@@ -464,6 +473,36 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             self._json(HTTPStatus.OK, photo.as_json())
             return
+        if route == "/api/android/enable":
+            try:
+                state = self.server.android.set_enabled(body.get("enabled") is True)
+            except AndroidError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, state.as_json())
+            return
+        if route == "/api/android/source":
+            size = body.get("bytes")
+            try:
+                state = self.server.android.approve_source(
+                    url=_text(body.get("url")) or "",
+                    sha256=_text(body.get("sha256")) or "",
+                    name=_text(body.get("name")) or "android.img",
+                    size=size if isinstance(size, int) else 0,
+                )
+            except AndroidError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, state.as_json())
+            return
+        if route == "/api/android/forget":
+            try:
+                state = self.server.android.forget_source()
+            except AndroidError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, state.as_json())
+            return
         if route == "/api/installer/stage":
             try:
                 staged = self.server.installer.stage(body.get("path"))
@@ -622,7 +661,8 @@ class UiServer:
                  contacts: ContactsService | None = None,
                  camera: CameraService | None = None,
                  notes: NotesService | None = None,
-                 installer: InstallerService | None = None) -> None:
+                 installer: InstallerService | None = None,
+                 android: AndroidService | None = None) -> None:
         if host != LOOPBACK:
             raise UiUnavailable(
                 f"the interface binds {LOOPBACK} only; refusing to serve on {host!r}"
@@ -641,6 +681,7 @@ class UiServer:
         self.camera = camera or CameraService()
         self.notes = notes or NotesService()
         self.installer = installer or InstallerService(files=self.files)
+        self.android = android or AndroidService()
         self._server = ThreadingHTTPServer((host, port), _Handler)
         self._server.state = self.state  # type: ignore[attr-defined]
         self._server.files = self.files  # type: ignore[attr-defined]
@@ -656,6 +697,7 @@ class UiServer:
         self._server.camera = self.camera  # type: ignore[attr-defined]
         self._server.notes = self.notes  # type: ignore[attr-defined]
         self._server.installer = self.installer  # type: ignore[attr-defined]
+        self._server.android = self.android  # type: ignore[attr-defined]
 
     @property
     def address(self) -> tuple[str, int]:
