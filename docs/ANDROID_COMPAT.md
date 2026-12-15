@@ -86,6 +86,41 @@ service checks the layer is on, the kernel is ready and a source is recorded, an
 download itself is hashed and verified by `compat/image.py`. On this host the kernel
 gate refuses, which is the honest answer here: nothing has been downloaded.
 
+## The Waydroid images: pinned, checked, unpacked
+
+`intelligence/compat/waydroid.py` holds the images in one place. Every part carries
+the filename, the size, the sha256, the official index it came from, the published
+download url, and the name and size of the image inside the archive. Nothing else in
+the repository carries those numbers.
+
+- **pins are checked, not trusted.** `verify_against_index(part)` reads the published
+  JSON and answers whether the pin is still what the channel offers; a pin the channel
+  no longer lists answers false. The test suite runs it against a fake index, so a
+  stale pin is visible without a download.
+- **download.** Each part goes through `compat/image.py`: https only, the owner's
+  explicit yes, hashed while it arrives, renamed into place only on a match, 0600 in a
+  0700 folder. A size or hash mismatch stops everything before any unpacking.
+- **unpack.** Exactly one member comes out of each archive, and it must be the pinned
+  name. Its size is checked against the pin, it is written 0600 into a 0700 folder, and
+  any other member in the archive — including `../` names — is never written.
+- **config.** `config_text` produces the `waydroid.cfg` a real install would write,
+  including `ro.hardware.egl=swiftshader` and `ro.hardware.gralloc=default` when the
+  device has no supported GPU.
+- **assemble.** `assemble_plan` returns the commands that would build the rootfs from
+  the two images. They are a plan; nothing runs them here.
+
+`install()` runs all of that behind the same gates as everything else: the owner's yes,
+the layer being on, and a kernel that passes the probe. On this host the kernel gate
+refuses, so nothing has been downloaded, unpacked or assembled.
+
+### Re-pinning
+
+The system pin is the newest build the VANILLA index published when this was written
+(`lineage-20.0-20260403-VANILLA-waydroid_x86_64-system.zip`). The vendor pin is the
+newest MAINLINE vendor build (`lineage-20.0-20261022-MAINLINE-waydroid_x86_64-vendor.zip`).
+To re-pin, replace that one tuple entry with the entry the index publishes, and run
+`verify_against_index` to prove it matches.
+
 ## Still open, and needs a device
 
 - creating and starting the container from a real image, and proving the rendered
