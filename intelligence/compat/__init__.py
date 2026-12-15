@@ -7,13 +7,18 @@ two questions and nothing more:
   facts rather than assumed;
 - ``config``: the exact container description that would be used, and the exact
   reasons a start is refused (the layer is off by default, the kernel is missing a
-  piece, or there is no image yet).
+  piece, or there is no image yet);
+- ``image``: how an image would be fetched, and the fact that it is fetched only
+  when the owner of the install says yes, then checked against a hash before it is
+  allowed to become the image a container would boot.
 
 A plan that cannot run is still worth writing down precisely: it is what makes the
 next phase a matter of execution rather than opinion.
 """
 from intelligence.compat.config import ContainerError, ContainerSpec, check, render, start_plan
+from intelligence.compat.image import ImageError, ImagePlan, download, verify
 from intelligence.compat.probe import Capabilities, Facts, inspect, read_facts
 
-__all__ = ["Capabilities", "ContainerError", "ContainerSpec", "Facts", "check", "inspect",
-           "read_facts", "render", "start_plan"]
+__all__ = ["Capabilities", "ContainerError", "ContainerSpec", "Facts", "ImageError",
+           "ImagePlan", "check", "download", "inspect", "read_facts", "render", "start_plan",
+           "verify"]
