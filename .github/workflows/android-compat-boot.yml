@@ -21,7 +21,7 @@ permissions:
 jobs:
   boot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 45
     steps:
       - name: Install the VM tooling
         run: |
@@ -82,15 +82,14 @@ jobs:
                     print("PROBE verified", out, len(data), digest, flush=True)
                 PY
 
-                export WAYLAND_DISPLAY=wayland-1
-                weston --backend=headless-backend.so --width=1024 --height=768 --idle-time=0 &
-                sleep 5
-                ls -l /run/user/0/wayland-* 2>/dev/null || true
                 export XDG_RUNTIME_DIR=/run/user/0
                 mkdir -p $XDG_RUNTIME_DIR && chmod 700 $XDG_RUNTIME_DIR
                 weston --backend=headless-backend.so --width=1024 --height=768 --idle-time=0 &
-                sleep 5
-                ls -l $XDG_RUNTIME_DIR
+                sleep 8
+                ls -l $XDG_RUNTIME_DIR || true
+                SOCK=$(ls $XDG_RUNTIME_DIR | grep -m1 '^wayland-')
+                echo "PROBE wayland socket: ${SOCK:-none}"
+                [ -n "$SOCK" ] && export WAYLAND_DISPLAY="$SOCK"
 
                 echo "PROBE waydroid init with the pinned images"
                 waydroid init -f -c /root/system.zip -v /root/vendor.zip || waydroid init -f || echo "PROBE waydroid init failed"
@@ -113,7 +112,14 @@ jobs:
                 echo "PROBE running android processes:"
                 waydroid shell ps -A 2>&1 | head -20
                 waydroid shell pidof org.fdroid.fdroid 2>&1 || echo "PROBE app not in process list"
-                waydroid shell screencap -p /sdcard/shot.png 2>&1 && waydroid shell ls -l /sdcard/shot.png 2>&1
+                waydroid shell screencap -p /data/local/tmp/shot.png 2>&1 && echo "PROBE screenshot taken"
+                cp /var/lib/waydroid/data/local/tmp/shot.png /root/shot.png 2>/dev/null && ls -l /root/shot.png || echo "PROBE screenshot not copied"
+                echo "PROBE focused window:"
+                waydroid shell dumpsys window 2>&1 | grep -i -m3 'mCurrentFocus\|mFocusedApp' || true
+                echo "PROBE top activity:"
+                waydroid shell dumpsys activity activities 2>&1 | grep -i -m3 'mResumedActivity\|topResumedActivity' || true
+                echo "PROBE waydroid status:"
+                waydroid status 2>&1 || true
                 echo "PROBE DONE"
                 poweroff -f
           runcmd:
@@ -133,7 +139,7 @@ jobs:
           ls -l /dev/kvm
           sudo chmod 666 /dev/kvm || true
           test -r /dev/kvm && echo "kvm readable by the runner user"
-          timeout --signal=KILL 4200 qemu-system-x86_64 \
+          timeout --signal=KILL 2400 qemu-system-x86_64 \
             -enable-kvm -cpu host -smp 4 -m 8192 \
             -drive file=vm/disk.qcow2,if=virtio \
             -drive file=vm/seed.iso,if=virtio,media=cdrom \
@@ -147,7 +153,16 @@ jobs:
           echo "===== serial log ====="
           cat vm/serial.log || true
           echo "===== probe lines ====="
-          grep -a "PROBE" vm/serial.log | tail -60 || true
+          grep -a "PROBE" vm/serial.log | tail -80 || true
+          # The step summary is the part I can actually read back from here, so
+          # the evidence goes there too instead of only into the log viewer.
+          {
+            echo "### Android compat boot: what the guest reported"
+            echo ""
+            echo '```'
+            grep -a "PROBE" vm/serial.log | tail -80 || echo "no PROBE lines in the serial log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the serial log
         if: always()
         uses: actions/upload-artifact@v4
