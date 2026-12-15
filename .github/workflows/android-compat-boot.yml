@@ -51,11 +51,14 @@ jobs:
 
                 echo "PROBE binder module candidates:"
                 find /lib/modules -name 'binder*' 2>/dev/null | head -5
-                modprobe binder_linux || apt-get install -y "linux-modules-extra-$(uname -r)" && modprobe binder_linux
+                modprobe binder_linux 2>/dev/null || apt-get install -y "linux-modules-extra-$(uname -r)" >/dev/null 2>&1
+                modprobe binder_linux 2>&1 | tail -3
                 lsmod | grep -i binder || echo "PROBE binder module NOT loaded"
                 mkdir -p /dev/binderfs
-                mount -t binder binder /dev/binderfs && ls /dev/binderfs | head
-                echo "PROBE binderfs mounted: $(grep -c binderfs /proc/mounts)"
+                mount -t binder binder /dev/binderfs 2>&1 | tail -3
+                BINDER=no
+                grep -q binderfs /proc/mounts && BINDER=yes
+                echo "PROBE binderfs mounted: $BINDER"
 
                 curl -s https://repo.waydro.id | bash || echo "PROBE waydroid repo script failed"
                 apt-get install -y waydroid || echo "PROBE waydroid install failed"
@@ -91,17 +94,37 @@ jobs:
                 echo "PROBE wayland socket: ${SOCK:-none}"
                 [ -n "$SOCK" ] && export WAYLAND_DISPLAY="$SOCK"
 
-                echo "PROBE waydroid init with the pinned images"
-                waydroid init -f -c /root/system.zip -v /root/vendor.zip || waydroid init -f || echo "PROBE waydroid init failed"
+                # waydroid init takes an image path, not a zip: unzip first, or it
+                # copies a zip into /var/lib/waydroid/images/system.img and the
+                # session never starts.
+                mkdir -p /root/sysx /root/venx
+                unzip -o -q /root/system.zip -d /root/sysx && unzip -o -q /root/vendor.zip -d /root/venx
+                SYS_IMG=$(find /root/sysx -name '*.img' | head -1)
+                VEN_IMG=$(find /root/venx -name '*.img' | head -1)
+                echo "PROBE images unpacked: system=${SYS_IMG:-none} vendor=${VEN_IMG:-none}"
+                echo "PROBE init:"
+                if [ -n "$SYS_IMG" ] && [ -n "$VEN_IMG" ]; then
+                  waydroid init -f -c "$SYS_IMG" -v "$VEN_IMG" > /root/init.log 2>&1
+                else
+                  waydroid init -f > /root/init.log 2>&1
+                fi
+                INIT=no; [ $? -eq 0 ] && INIT=yes
+                echo "PROBE init exit: $INIT"
+                tail -15 /root/init.log
+                ls -l /var/lib/waydroid/images 2>&1 | head -5
 
-                echo "PROBE starting the session"
-                waydroid session start &
-                for i in $(seq 1 60); do
+                echo "PROBE starting the container service and the session"
+                systemctl start waydroid-container 2>&1 | tail -3
+                waydroid session start > /root/session.log 2>&1 &
+                SESSION=STOPPED
+                for i in $(seq 1 12); do
                   sleep 5
                   status=$(waydroid status 2>&1 || true)
-                  echo "PROBE status $i: $status"
-                  echo "$status" | grep -qi "RUNNING" && break
+                  case "$i" in 1|4|8|12) echo "PROBE status $i: $status" ;; esac
+                  if echo "$status" | grep -qi "RUNNING"; then SESSION=RUNNING; break; fi
                 done
+                echo "PROBE session: $SESSION"
+                tail -20 /root/session.log
 
                 echo "PROBE installing a demo app"
                 apt-get install -y wget
@@ -120,6 +143,9 @@ jobs:
                 waydroid shell dumpsys activity activities 2>&1 | grep -i -m3 'mResumedActivity\|topResumedActivity' || true
                 echo "PROBE waydroid status:"
                 waydroid status 2>&1 || true
+                echo "PROBE journal:"
+                journalctl -u waydroid-container --no-pager 2>&1 | tail -15 || true
+                echo "DIGEST binder=$BINDER init=$INIT session=$SESSION app_pid=$(waydroid shell pidof org.fdroid.fdroid 2>/dev/null | tr -d '\r' || echo none)"
                 echo "PROBE DONE"
                 poweroff -f
           runcmd:
@@ -160,7 +186,11 @@ jobs:
             echo "### Android compat boot: what the guest reported"
             echo ""
             echo '```'
-            grep -a "PROBE" vm/serial.log | tail -80 || echo "no PROBE lines in the serial log"
+            grep -a "DIGEST" vm/serial.log | tail -3 || echo "no DIGEST line: the guest did not reach the end"
+            echo '```'
+            echo ""
+            echo '```'
+            grep -a "PROBE" vm/serial.log | tail -45 || echo "no PROBE lines in the serial log"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the serial log
