@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOMO — أندرويد</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="bar">
+    <h1>أندرويد</h1>
+    <span class="pill" id="state">مقفول</span>
+  </div>
+
+  <div class="card">
+    <h2>الحالة</h2>
+    <p class="value" id="truth">
+      أندرويد اختياري في MOMO ومقفول افتراضيًا، والنظام بيشتغل كامل من غيره. الصفحة
+      دي بتقول الحقيقة زي ما هي: مفيش حاوية اشتغلت، ومفيش صورة اتنزّلت.
+    </p>
+    <p class="value" id="problem"></p>
+    <div class="address">
+      <button id="enable" type="button">فعّل أندرويد</button>
+      <button id="disable" type="button">اقفل أندرويد</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>الجهاز يقدر يدّي إيه</h2>
+    <ul class="list" id="caps"></ul>
+  </div>
+
+  <div class="card">
+    <h2>مصدر الصورة</h2>
+    <p class="value">
+      الصورة مش بتيجي مع النظام. تسجيل المصدر هنا معناه إنك وافقت على المصدر ده
+      بالبصمة اللي مكتوبة — مش معناه إن حاجة اتنزّلت. التنزيل نفسه لسه مش موصول:
+      محتاج الحاوية والموافقة وقت التنزيل.
+    </p>
+    <div class="address">
+      <input id="url" type="text" dir="ltr" placeholder="https://example.com/android.img">
+    </div>
+    <div class="address">
+      <input id="sha256" type="text" dir="ltr" placeholder="sha256 (64 حرف)">
+    </div>
+    <div class="address">
+      <input id="name" type="text" dir="ltr" value="android.img" placeholder="android.img">
+      <button id="approve" type="button">سجّل المصدر</button>
+      <button id="forget" type="button">امسح المصدر</button>
+    </div>
+    <p class="value" id="source"></p>
+    <p class="value" id="error"></p>
+  </div>
+
+  <div class="bar nav">
+    <a href="/">الرئيسية</a>
+    <a href="/install">مثبّت التطبيقات</a>
+    <a href="/settings">الإعدادات</a>
+    <a href="/files">الملفات</a>
+  </div>
+
+  <script src="/android.js"></script>
+</body>
+</html>
