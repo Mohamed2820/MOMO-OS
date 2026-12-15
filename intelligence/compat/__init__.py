@@ -10,7 +10,10 @@ two questions and nothing more:
   piece, or there is no image yet);
 - ``image``: how an image would be fetched, and the fact that it is fetched only
   when the owner of the install says yes, then checked against a hash before it is
-  allowed to become the image a container would boot.
+  allowed to become the image a container would boot;
+- ``runner``: the gates (on, kernel ready, image present and matching) and then the
+  two commands, handed to an executor so a test can watch the argv without ever
+  starting a container.
 
 A plan that cannot run is still worth writing down precisely: it is what makes the
 next phase a matter of execution rather than opinion.
@@ -18,7 +21,8 @@ next phase a matter of execution rather than opinion.
 from intelligence.compat.config import ContainerError, ContainerSpec, check, render, start_plan
 from intelligence.compat.image import ImageError, ImagePlan, download, verify
 from intelligence.compat.probe import Capabilities, Facts, inspect, read_facts
+from intelligence.compat.runner import ContainerRunner, Result, RunnerError
 
-__all__ = ["Capabilities", "ContainerError", "ContainerSpec", "Facts", "ImageError",
-           "ImagePlan", "check", "download", "inspect", "read_facts", "render", "start_plan",
-           "verify"]
+__all__ = ["Capabilities", "ContainerError", "ContainerRunner", "ContainerSpec", "Facts",
+           "ImageError", "ImagePlan", "Result", "RunnerError", "check", "download", "inspect",
+           "read_facts", "render", "start_plan", "verify"]
