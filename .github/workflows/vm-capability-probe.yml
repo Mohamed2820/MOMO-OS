@@ -1,0 +1,43 @@
+name: VM capability probe
+
+# Answers one question with a real log instead of a guess: can this hosted runner
+# host an x86_64 guest at all? It reports what the machine offers and changes
+# nothing. Android compatibility needs a guest with KVM, binder and a Wayland
+# session, so this is the first fact that decides whether CI can ever run it.
+
+on:
+  push:
+    branches: ["feat/**"]
+    paths: [".github/workflows/vm-capability-probe.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Report what this host can virtualize
+        shell: bash
+        run: |
+          set -uo pipefail
+          kvm_device=absent
+          [ -e /dev/kvm ] && kvm_device=present
+          virt_flags=$(grep -c -E 'vmx|svm' /proc/cpuinfo || true)
+          modules_dir=absent
+          [ -d "/lib/modules/$(uname -r)" ] && modules_dir=present
+          binder_entries=$(grep -c binder /proc/filesystems || true)
+          {
+            echo "### VM capability probe"
+            echo ""
+            echo "- kernel: $(uname -r)"
+            echo "- cpus: $(nproc)"
+            echo "- memory_gb: $(free -g | awk '/^Mem:/{print $2}')"
+            echo "- kvm_device: $kvm_device"
+            echo "- cpu_virt_flag_lines: $virt_flags"
+            echo "- modules_dir: $modules_dir"
+            echo "- binder_filesystems: $binder_entries"
+            echo "- kvm_nested: $(cat /sys/module/kvm_intel/parameters/nested 2>/dev/null || echo unknown)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
