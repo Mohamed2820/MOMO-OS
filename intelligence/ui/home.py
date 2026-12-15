@@ -71,6 +71,8 @@ APPLICATIONS: tuple[Application, ...] = (
                 ("music", "player", "audio", "موسيقى", "أغاني", "مشغل")),
     Application("install", "مثبّت التطبيقات", "/install", "تجهيز ملفات التطبيقات",
                 ("install", "apk", "مثبت", "تثبيت", "تطبيقات")),
+    Application("android", "أندرويد", "/android", "طبقة أندرويد اختيارية ومقفولة",
+                ("android", "compat", "waydroid", "أندرويد", "توافق")),
 )
 
 
