@@ -31,3 +31,15 @@ No public flashable build before L5 evidence for the exact supported model and a
 - Linux AArch64 QEMU virt: full Buildroot build, image checks, readiness and read-only IPC passed on the same commit ([run #43597839262](https://github.com/Mohamed2820/MOMO-OS/actions/runs/43597839262)).
 
 These are L4 virtual-target results for the declared QEMU machines only. No L5 physical-device test, Android platform build, production executor isolation, signed release or OTA/recovery qualification has passed.
+
+## The house rules, checked on every page
+
+`tests/test_every_page.py` starts one interface server and opens every page in
+`PAGES`, then asserts the rules that are true of all of them: Arabic, right to left,
+a viewport, no inline script or style, no `onclick=` in the markup, a link back to
+the home screen, and the security policy on every response. It also calls every read
+route and requires a 200 or an honest 400 — never a 500 — and checks that every
+application on the home screen points at a page that exists.
+
+A new application therefore cannot quietly break the house rules or ship a link to a
+page nobody wrote: the suite fails first.
