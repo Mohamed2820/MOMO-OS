@@ -131,8 +131,10 @@ jobs:
                 done
                 echo "PROBE session: $SESSION"
                 sed 's/^/PROBE sessionlog: /' /root/session.log | tail -25
+                echo "PROBE container service status:"
+                systemctl status waydroid-container --no-pager 2>&1 | sed 's/^/PROBE svc: /' | tail -12
                 echo "PROBE container start by hand:"
-                waydroid container start 2>&1 | sed 's/^/PROBE container: /' | tail -10
+                waydroid container start 2>&1 | sed 's/^/PROBE container: /' | tail -12
                 echo "PROBE binderfs contents: $(ls /dev/binderfs 2>&1 | tr '\n' ' ')"
                 echo "PROBE lxc version: $(lxc-start --version 2>&1)"
 
@@ -199,8 +201,14 @@ jobs:
             grep -a "DIGEST" vm/serial.log | tail -3 || echo "no DIGEST line: the guest did not reach the end"
             echo '```'
             echo ""
+            echo "The session and container lines, which are where a failure names itself:"
             echo '```'
-            grep -a "PROBE" vm/serial.log | tail -45 || echo "no PROBE lines in the serial log"
+            grep -a -E "PROBE (sessionlog|container|svc|binderfs|init)" vm/serial.log | tail -30 || echo "none"
+            echo '```'
+            echo ""
+            echo "The last lines the guest printed:"
+            echo '```'
+            grep -a "PROBE" vm/serial.log | grep -v "PROBE status" | tail -20 || echo "no PROBE lines in the serial log"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the serial log
