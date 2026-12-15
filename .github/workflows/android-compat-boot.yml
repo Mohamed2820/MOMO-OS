@@ -59,12 +59,18 @@ jobs:
                 BINDER=no
                 grep -q binderfs /proc/mounts && BINDER=yes
                 echo "PROBE binderfs mounted: $BINDER"
-                # Ubuntu's binderfs comes up with anbox-* names; waydroid looks for
-                # binder, hwbinder and vndbinder. Give it the names it asks for.
+                # binderfs is a pseudo filesystem: it refuses symlinks, so the names
+                # waydroid asks for are created as device nodes in /dev with the same
+                # major/minor as the anbox-* nodes the kernel made.
                 for dev in binder hwbinder vndbinder; do
-                  [ -e "/dev/binderfs/$dev" ] || ln -s "/dev/binderfs/anbox-$dev" "/dev/binderfs/$dev"
+                  if [ -e "/dev/binderfs/anbox-$dev" ] && [ ! -e "/dev/$dev" ]; then
+                    MAJ=$(stat -c '%Hr' "/dev/binderfs/anbox-$dev")
+                    MIN=$(stat -c '%Lr' "/dev/binderfs/anbox-$dev")
+                    mknod "/dev/$dev" c "$MAJ" "$MIN" 2>&1 | sed 's/^/PROBE mknod: /'
+                  fi
                 done
                 echo "PROBE binderfs names: $(ls /dev/binderfs | tr '\n' ' ')"
+                echo "PROBE /dev binder nodes: $(ls -l /dev/binder /dev/hwbinder /dev/vndbinder 2>&1 | tr '\n' ' ')"
 
                 curl -s https://repo.waydro.id | bash || echo "PROBE waydroid repo script failed"
                 apt-get install -y waydroid || echo "PROBE waydroid install failed"
@@ -130,7 +136,13 @@ jobs:
                   if echo "$status" | grep -qi "RUNNING"; then SESSION=RUNNING; break; fi
                 done
                 echo "PROBE session: $SESSION"
+                echo "PROBE weston alive: $(pgrep -a weston | head -2 | tr '\n' ' ')"
+                echo "PROBE runtime dir: $(ls $XDG_RUNTIME_DIR 2>&1 | tr '\n' ' ')"
+                echo "PROBE wayland display: ${WAYLAND_DISPLAY:-unset}"
+                echo "PROBE sessionlog bytes: $(wc -c < /root/session.log)"
                 sed 's/^/PROBE sessionlog: /' /root/session.log | tail -25
+                echo "PROBE lxc binder config:"
+                grep -i binder /var/lib/waydroid/lxc/waydroid/config 2>&1 | sed 's/^/PROBE lxcconf: /' | head -8
                 echo "PROBE container service status:"
                 systemctl status waydroid-container --no-pager 2>&1 | sed 's/^/PROBE svc: /' | tail -12
                 echo "PROBE container start by hand:"
