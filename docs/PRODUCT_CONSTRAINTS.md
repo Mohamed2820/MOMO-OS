@@ -366,3 +366,7 @@ Android is a layer the owner turns on, not a foundation:
   missing, whether a source is recorded, and the exact sentence a start would fail
   with. It never says a container ran or an image arrived, and recording a source is
   not a download.
+- the two commands that would start the container run only after four gates: the
+  layer is on, the kernel is ready, an image is on disk, and that image matches the
+  sha256 of its plan. The command is handed to an executor, so the test suite watches
+  the argv without ever starting a container.

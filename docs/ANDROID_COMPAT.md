@@ -63,6 +63,20 @@ the exact sentence a start would fail with, which comes from the same function t
 would refuse it. Recording a source records the owner's agreement to one `https` url
 and one sha256; it does not download, and the page says the download is not wired up.
 
+## The gates before a command runs
+
+`intelligence/compat/runner.py` is the only place that would run `lxc-create` and
+`lxc-start`, and it runs them only after four gates pass: the layer is on, the kernel
+has what the probe asked for, an image is on disk, and — when a plan is given — the
+image matches the sha256 in that plan. Each gate is a test, and each test asserts the
+executor was never called.
+
+The executor is a seam. `ProcessExecutor` runs argv without a shell, with a timeout,
+and keeps only the tail of the output. The tests hand in a fake executor and assert
+the exact argv, so the test suite never starts a container and never needs root. A
+failed create stops before start; a timeout is a result, not an exception; a nonzero
+code is reported with its number and never translated into success.
+
 ## Still open, and needs a device
 
 - creating and starting the container from a real image, and proving the rendered
