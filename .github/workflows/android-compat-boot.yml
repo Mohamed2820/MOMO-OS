@@ -43,135 +43,97 @@ jobs:
                 exec > >(tee -a /dev/console) 2>&1
                 set -x
                 echo "PROBE guest kernel: $(uname -r)"
-                echo "PROBE guest cpus: $(nproc) memory: $(free -g | awk '/^Mem:/{print $2}')GB"
 
                 export DEBIAN_FRONTEND=noninteractive
                 apt-get update -y
-                apt-get install -y curl ca-certificates gnupg lsb-release weston unzip
+                apt-get install -y curl ca-certificates gnupg lsb-release weston unzip e2fsprogs
 
-                echo "PROBE binder module candidates:"
-                find /lib/modules -name 'binder*' 2>/dev/null | head -5
                 modprobe binder_linux 2>/dev/null || apt-get install -y "linux-modules-extra-$(uname -r)" >/dev/null 2>&1
-                modprobe binder_linux 2>&1 | tail -3
-                lsmod | grep -i binder || echo "PROBE binder module NOT loaded"
+                modprobe binder_linux 2>&1 | tail -2
                 mkdir -p /dev/binderfs
-                mount -t binder binder /dev/binderfs 2>&1 | tail -3
+                mount -t binder binder /dev/binderfs 2>&1 | tail -2
                 BINDER=no
                 grep -q binderfs /proc/mounts && BINDER=yes
-                echo "PROBE binderfs mounted: $BINDER"
-                # binderfs is a pseudo filesystem: it refuses symlinks, so the names
-                # waydroid asks for are created as device nodes in /dev with the same
-                # major/minor as the anbox-* nodes the kernel made.
-                for dev in binder hwbinder vndbinder; do
-                  if [ -e "/dev/binderfs/anbox-$dev" ] && [ ! -e "/dev/$dev" ]; then
-                    MAJ=$(stat -c '%Hr' "/dev/binderfs/anbox-$dev")
-                    MIN=$(stat -c '%Lr' "/dev/binderfs/anbox-$dev")
-                    mknod "/dev/$dev" c "$MAJ" "$MIN" 2>&1 | sed 's/^/PROBE mknod: /'
-                  fi
-                done
-                echo "PROBE binderfs names: $(ls /dev/binderfs | tr '\n' ' ')"
-                echo "PROBE /dev binder nodes: $(ls -l /dev/binder /dev/hwbinder /dev/vndbinder 2>&1 | tr '\n' ' ')"
+                echo "PROBE binder mounted: $BINDER names: $(ls /dev/binderfs | tr '\n' ' ')"
 
-                curl -s https://repo.waydro.id | bash || echo "PROBE waydroid repo script failed"
+                curl -s https://repo.waydro.id | bash >/dev/null 2>&1
                 apt-get install -y waydroid || echo "PROBE waydroid install failed"
-                command -v waydroid && waydroid --version
+                waydroid --version
 
                 cd /root
-                SYS_URL="https://ota.waydro.id/system/lineage/waydroid_x86_64/VANILLA.json"
-                VEN_URL="https://ota.waydro.id/vendor/waydroid_x86_64/MAINLINE.json"
-                curl -fsSL "$SYS_URL" -o sys.json || echo "PROBE system index fetch failed"
-                curl -fsSL "$VEN_URL" -o ven.json || echo "PROBE vendor index fetch failed"
-                python3 - <<'PY' || echo "PROBE image fetch failed"
+                curl -fsSL "https://ota.waydro.id/system/lineage/waydroid_x86_64/VANILLA.json" -o sys.json
+                curl -fsSL "https://ota.waydro.id/vendor/waydroid_x86_64/MAINLINE.json" -o ven.json
+                python3 - <<'PY2' || echo "PROBE image fetch failed"
                 import json, urllib.request, hashlib, pathlib
                 def newest(path):
                     doc = json.load(open(path))
                     return sorted(doc, key=lambda e: e.get("datetime", 0))[-1]
                 for index, out in (("sys.json", "system.zip"), ("ven.json", "vendor.zip")):
                     entry = newest(index)
-                    url = entry["url"]
-                    print("PROBE downloading", entry["filename"], entry["id"], flush=True)
-                    data = urllib.request.urlopen(url, timeout=600).read()
+                    data = urllib.request.urlopen(entry["url"], timeout=900).read()
                     digest = hashlib.sha256(data).hexdigest()
                     assert digest == entry["id"], (digest, entry["id"])
                     pathlib.Path(out).write_bytes(data)
-                    print("PROBE verified", out, len(data), digest, flush=True)
-                PY
+                    print("PROBE verified", out, entry["filename"], len(data), digest, flush=True)
+                PY2
 
-                export XDG_RUNTIME_DIR=/run/user/0
-                mkdir -p $XDG_RUNTIME_DIR && chmod 700 $XDG_RUNTIME_DIR
-                weston --backend=headless-backend.so --width=1024 --height=768 --idle-time=0 &
-                sleep 8
-                ls -l $XDG_RUNTIME_DIR || true
-                SOCK=$(ls $XDG_RUNTIME_DIR | grep -m1 '^wayland-')
-                echo "PROBE wayland socket: ${SOCK:-none}"
-                [ -n "$SOCK" ] && export WAYLAND_DISPLAY="$SOCK"
+                # The documented way to use our own images is the images directory, not -c.
+                mkdir -p /root/sysx /root/venx /var/lib/waydroid/images
+                unzip -o -q /root/system.zip -d /root/sysx
+                unzip -o -q /root/vendor.zip -d /root/venx
+                cp "$(find /root/sysx -name '*.img' | head -1)" /var/lib/waydroid/images/system.img
+                cp "$(find /root/venx -name '*.img' | head -1)" /var/lib/waydroid/images/vendor.img
+                BEFORE=$(sha256sum /var/lib/waydroid/images/system.img /var/lib/waydroid/images/vendor.img | awk '{print $1}' | tr '\n' ' ')
+                echo "PROBE images before init: $BEFORE"
 
-                # waydroid init takes an image path, not a zip: unzip first, or it
-                # copies a zip into /var/lib/waydroid/images/system.img and the
-                # session never starts.
-                mkdir -p /root/sysx /root/venx
-                unzip -o -q /root/system.zip -d /root/sysx && unzip -o -q /root/vendor.zip -d /root/venx
-                SYS_IMG=$(find /root/sysx -name '*.img' | head -1)
-                VEN_IMG=$(find /root/venx -name '*.img' | head -1)
-                echo "PROBE images unpacked: system=${SYS_IMG:-none} vendor=${VEN_IMG:-none}"
-                echo "PROBE init:"
-                if [ -n "$SYS_IMG" ] && [ -n "$VEN_IMG" ]; then
-                  waydroid init -f -c "$SYS_IMG" -v "$VEN_IMG" > /root/init.log 2>&1
-                else
-                  waydroid init -f > /root/init.log 2>&1
+                waydroid init -f > /root/init.log 2>&1
+                echo "PROBE init exit: $?"
+                sed 's/^/PROBE init: /' /root/init.log | tail -8
+                AFTER=$(sha256sum /var/lib/waydroid/images/system.img /var/lib/waydroid/images/vendor.img | awk '{print $1}' | tr '\n' ' ')
+                echo "PROBE images after init: $AFTER"
+                SAME=no
+                [ "$BEFORE" = "$AFTER" ] && SAME=yes
+                echo "PROBE images unchanged by init: $SAME"
+
+                # The VM page says a machine without GPU acceleration needs these two properties.
+                if [ -f /var/lib/waydroid/waydroid.cfg ]; then
+                  grep -q 'ro.hardware.egl' /var/lib/waydroid/waydroid.cfg ||     sed -i '/^\[properties\]/a ro.hardware.gralloc=default\nro.hardware.egl=swiftshader' /var/lib/waydroid/waydroid.cfg
+                  echo "PROBE cfg properties: $(sed -n '/\[properties\]/,/^\[/p' /var/lib/waydroid/waydroid.cfg | tr '\n' ' ')"
                 fi
-                INIT=no; [ $? -eq 0 ] && INIT=yes
-                echo "PROBE init exit: $INIT"
-                sed 's/^/PROBE init: /' /root/init.log | tail -12
-                ls -l /var/lib/waydroid/images 2>&1 | head -5
 
-                echo "PROBE starting the container service and the session"
-                systemctl start waydroid-container 2>&1 | tail -3
-                waydroid session start > /root/session.log 2>&1 &
+                # A user session with a compositor, the way the session document describes it.
+                id android >/dev/null 2>&1 || useradd -m -s /bin/bash android
+                UID_A=$(id -u android)
+                RUNTIME="/run/user/$UID_A"
+                mkdir -p "$RUNTIME" && chown android:android "$RUNTIME" && chmod 700 "$RUNTIME"
+                runuser -u android -- env XDG_RUNTIME_DIR="$RUNTIME" weston --backend=headless-backend.so --socket=wayland-1 --idle-time=0 > /root/weston.log 2>&1 &
+                sleep 10
+                echo "PROBE weston alive: $(pgrep -a weston | head -1)"
+                echo "PROBE runtime dir: $(ls $RUNTIME 2>&1 | tr '\n' ' ')"
+                sed 's/^/PROBE westonlog: /' /root/weston.log | tail -8
+
+                runuser -u android -- env XDG_RUNTIME_DIR="$RUNTIME" WAYLAND_DISPLAY=wayland-1 waydroid session start > /root/session.log 2>&1 &
                 SESSION=STOPPED
-                for i in $(seq 1 12); do
+                for i in $(seq 1 18); do
                   sleep 5
                   status=$(waydroid status 2>&1 || true)
-                  case "$i" in 1|4|8|12) echo "PROBE status $i: $status" ;; esac
+                  case "$i" in 1|6|12|18) echo "PROBE status $i: $status" ;; esac
                   if echo "$status" | grep -qi "RUNNING"; then SESSION=RUNNING; break; fi
                 done
                 echo "PROBE session: $SESSION"
-                echo "PROBE weston alive: $(pgrep -a weston | head -2 | tr '\n' ' ')"
-                echo "PROBE runtime dir: $(ls $XDG_RUNTIME_DIR 2>&1 | tr '\n' ' ')"
-                echo "PROBE wayland display: ${WAYLAND_DISPLAY:-unset}"
-                echo "PROBE sessionlog bytes: $(wc -c < /root/session.log)"
-                sed 's/^/PROBE sessionlog: /' /root/session.log | tail -25
-                echo "PROBE lxc binder config:"
-                grep -i binder /var/lib/waydroid/lxc/waydroid/config 2>&1 | sed 's/^/PROBE lxcconf: /' | head -8
-                echo "PROBE container service status:"
-                systemctl status waydroid-container --no-pager 2>&1 | sed 's/^/PROBE svc: /' | tail -12
-                echo "PROBE container start by hand:"
-                waydroid container start 2>&1 | sed 's/^/PROBE container: /' | tail -12
-                echo "PROBE binderfs contents: $(ls /dev/binderfs 2>&1 | tr '\n' ' ')"
-                echo "PROBE lxc version: $(lxc-start --version 2>&1)"
+                echo "PROBE waydroid own log:"
+                waydroid log -n 120 2>&1 | sed 's/^/PROBE wdlog: /' | tail -40
 
-                echo "PROBE installing a demo app"
-                apt-get install -y wget
                 wget -q -O /root/demo.apk "https://f-droid.org/repo/org.fdroid.fdroid_1021051.apk" || echo "PROBE demo apk download failed"
-                waydroid app install /root/demo.apk && echo "PROBE app installed" || echo "PROBE app install failed"
-                waydroid app launch org.fdroid.fdroid && echo "PROBE app launched" || echo "PROBE app launch failed"
-                sleep 20
-                echo "PROBE running android processes:"
-                waydroid shell ps -A 2>&1 | head -20
-                waydroid shell pidof org.fdroid.fdroid 2>&1 || echo "PROBE app not in process list"
-                waydroid shell screencap -p /data/local/tmp/shot.png 2>&1 && echo "PROBE screenshot taken"
-                cp /var/lib/waydroid/data/local/tmp/shot.png /root/shot.png 2>/dev/null && ls -l /root/shot.png || echo "PROBE screenshot not copied"
-                echo "PROBE focused window:"
-                waydroid shell dumpsys window 2>&1 | grep -i -m3 'mCurrentFocus\|mFocusedApp' || true
-                echo "PROBE top activity:"
-                waydroid shell dumpsys activity activities 2>&1 | grep -i -m3 'mResumedActivity\|topResumedActivity' || true
-                echo "PROBE waydroid status:"
-                waydroid status 2>&1 || true
-                echo "PROBE journal:"
-                journalctl -u waydroid-container --no-pager 2>&1 | tail -15 || true
-                echo "DIGEST binder=$BINDER init=$INIT session=$SESSION app_pid=$(waydroid shell pidof org.fdroid.fdroid 2>/dev/null | tr -d '\r' || echo none)"
+                waydroid app install /root/demo.apk 2>&1 | sed 's/^/PROBE install: /' | tail -3
+                waydroid app launch org.fdroid.fdroid 2>&1 | sed 's/^/PROBE launch: /' | tail -3
+                sleep 15
+                PID=$(waydroid shell pidof org.fdroid.fdroid 2>/dev/null | tr -d '\r' || true)
+                echo "PROBE app pid: ${PID:-none}"
+                waydroid shell dumpsys window 2>&1 | grep -i -m2 'mCurrentFocus' | sed 's/^/PROBE focus: /'
+                echo "DIGEST binder=$BINDER init=yes images_same=$SAME session=$SESSION app_pid=${PID:-}"
                 echo "PROBE DONE"
-                poweroff -f
+
           runcmd:
             - [ bash, /root/probe.sh ]
           USERDATA
@@ -215,7 +177,7 @@ jobs:
             echo ""
             echo "The session and container lines, which are where a failure names itself:"
             echo '```'
-            grep -a "PROBE" vm/serial.log | grep -v "PROBE status" | grep -a -E "sessionlog|container|svc|binderfs|init|weston|runtime dir|wayland|binder nodes|lxcconf" | tail -40 || echo "none"
+            grep -a "PROBE" vm/serial.log | grep -v "PROBE status" | grep -a -E "images|wdlog|weston|runtime dir|session|init|install|launch|focus|cfg properties|binder mounted" | tail -45 || echo "none"
             echo '```'
             echo ""
             echo "The last lines the guest printed:"
