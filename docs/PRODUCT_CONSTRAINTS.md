@@ -374,3 +374,8 @@ Android is a layer the owner turns on, not a foundation:
   second, explicit confirmation of its own, the layer must be on, and the kernel must
   be ready before a byte moves. The image lands at 0600 and is recorded only when it
   matches its hash.
+- the Waydroid images are pinned in one place — filename, size, sha256, official
+  index, published url, and the image inside — and a pin is checked against the
+  channel rather than trusted. A wrong hash or size stops the pipeline before any
+  unpacking; only the pinned member is ever written out of an archive, at 0600 in a
+  0700 folder; and the rootfs assembly exists as a plan of commands, not as a run.
