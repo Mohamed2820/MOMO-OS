@@ -77,6 +77,15 @@ the exact argv, so the test suite never starts a container and never needs root.
 failed create stops before start; a timeout is a result, not an exception; a nonzero
 code is reported with its number and never translated into success.
 
+## Downloading, once the owner asks twice
+
+Recording a source and downloading an image are two separate yeses. The screen has a
+"نزّل الصورة" button that opens a second confirmation, and the route behind it
+refuses any request that does not carry `confirm: true`. Before a byte moves the
+service checks the layer is on, the kernel is ready and a source is recorded, and the
+download itself is hashed and verified by `compat/image.py`. On this host the kernel
+gate refuses, which is the honest answer here: nothing has been downloaded.
+
 ## Still open, and needs a device
 
 - creating and starting the container from a real image, and proving the rendered

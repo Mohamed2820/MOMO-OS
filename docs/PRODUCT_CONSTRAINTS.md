@@ -370,3 +370,7 @@ Android is a layer the owner turns on, not a foundation:
   layer is on, the kernel is ready, an image is on disk, and that image matches the
   sha256 of its plan. The command is handed to an executor, so the test suite watches
   the argv without ever starting a container.
+- recording an image source is not a yes to downloading it: the download needs a
+  second, explicit confirmation of its own, the layer must be on, and the kernel must
+  be ready before a byte moves. The image lands at 0600 and is recorded only when it
+  matches its hash.

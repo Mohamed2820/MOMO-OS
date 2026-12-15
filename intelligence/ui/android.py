@@ -19,8 +19,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from intelligence.compat.config import ContainerError, ContainerSpec, start_plan
-from intelligence.compat.image import ImagePlan
+from intelligence.compat.image import ImageError, ImagePlan
 from intelligence.compat.image import check as check_image
+from intelligence.compat.image import download as download_image
 from intelligence.compat.probe import Capabilities, inspect, read_facts
 
 DEFAULT_ROOT = Path.home() / ".momo"
@@ -41,6 +42,7 @@ class AndroidState:
     enabled: bool
     source: ImagePlan | None
     capabilities: Capabilities
+    image: str | None = None
 
     def as_json(self) -> dict[str, object]:
         spec = ContainerSpec(android_enabled=self.enabled, image="")
@@ -53,6 +55,7 @@ class AndroidState:
         return {
             "enabled": self.enabled,
             "source": self.source.as_json() if self.source else None,
+            "image": self.image,
             "capabilities": self.capabilities.as_json(),
             "reasons": reasons,
             "can_start": False,
@@ -79,13 +82,17 @@ class AndroidService:
         # Facts can be handed in, so a test can describe a host that has everything
         # without pretending this one does.
         self.facts = facts
+        # Where a downloaded image would live, beside this state file.
+        self.image_root = self.root / "images"
 
     def state(self) -> AndroidState:
         stored = self._read()
+        image = stored.get("image")
         return AndroidState(enabled=bool(stored.get("enabled")),
                             source=_plan(stored.get("source")),
                             capabilities=inspect(self.facts if self.facts is not None
-                                                 else read_facts()))
+                                                 else read_facts()),
+                            image=image if isinstance(image, str) and image else None)
 
     def set_enabled(self, enabled: bool) -> AndroidState:
         """Turn the layer on or off. On is refused when this host cannot carry it."""
@@ -108,6 +115,35 @@ class AndroidService:
             raise AndroidError("مصدر الصورة فيه مشكلة: " + ", ".join(sorted(set(problems))))
         stored = self._read()
         stored["source"] = plan.as_json()
+        self._write(stored)
+        return self.state()
+
+    def download(self, approved: bool = False, opener=None) -> AndroidState:
+        """Fetch the recorded image, once the owner says yes here and now.
+
+        Every gate is checked before a byte moves: the owner's yes, the layer being
+        on, the kernel being ready, and a recorded source. The download itself is
+        hashed and verified by ``compat.image``; this method only records where the
+        image landed.
+        """
+        state = self.state()
+        if approved is not True:
+            raise AndroidError("تنزيل الصورة محتاج موافقة صاحب الجهاز على التنزيل نفسه، "
+                               "مش على تسجيل المصدر")
+        if not state.enabled:
+            raise AndroidError("أندرويد مقفول، مفيش تنزيل وهو مقفول")
+        if state.capabilities.missing:
+            raise AndroidError("مش هينفع أشغّل الحاجة بعد التنزيل: الكيرنل ناقص "
+                               + ", ".join(state.capabilities.missing))
+        if state.source is None:
+            raise AndroidError("مفيش مصدر مسجّل، سجّل المصدر الأول")
+        try:
+            path = download_image(state.source, root=self.image_root, approved=True,
+                                  opener=opener)
+        except ImageError as error:
+            raise AndroidError(str(error)) from error
+        stored = self._read()
+        stored["image"] = str(path)
         self._write(stored)
         return self.state()
 
