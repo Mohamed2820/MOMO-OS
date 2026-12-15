@@ -378,6 +378,11 @@ Android is a layer the owner turns on, not a foundation:
   index, published url, the image inside, and the `.datetime` the pin came from — and
   a pin is checked against the channel rather than trusted. "Newest" is decided by
   `.datetime`, never by an array's order, because the published index has been served
-  in more than one order. A wrong hash or size stops the pipeline before any
+  in more than one order.
+- assembling a rootfs has three named levels and the code says which one it did: a
+  plan of commands for the root path, an unprivileged `debugfs` assembly that really
+  runs but does not restore ownership, and a boot that needs a Linux guest with
+  binderfs and root. An assembled tree is never called a bootable one, and the
+  acceptance path is an x86_64 Linux guest, not the owner's phone. A wrong hash or size stops the pipeline before any
   unpacking; only the pinned member is ever written out of an archive, at 0600 in a
   0700 folder; and the rootfs assembly exists as a plan of commands, not as a run.
