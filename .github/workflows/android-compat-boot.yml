@@ -215,7 +215,7 @@ jobs:
             echo ""
             echo "The session and container lines, which are where a failure names itself:"
             echo '```'
-            grep -a -E "PROBE (sessionlog|container|svc|binderfs|init)" vm/serial.log | tail -30 || echo "none"
+            grep -a "PROBE" vm/serial.log | grep -v "PROBE status" | grep -a -E "sessionlog|container|svc|binderfs|init|weston|runtime dir|wayland|binder nodes|lxcconf" | tail -40 || echo "none"
             echo '```'
             echo ""
             echo "The last lines the guest printed:"
