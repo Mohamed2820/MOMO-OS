@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import subprocess
 import zipfile
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -295,6 +297,54 @@ def install(root: Path, spec: ContainerSpec, capabilities: Capabilities,
             "plan": assemble_plan(system_image, vendor_image, str(folder / "rootfs"))}
 
 
+def assemble_unprivileged(system_image: Path, vendor_image: Path,
+                          rootfs: Path) -> dict[str, object]:
+    """Build the rootfs from the two images without root, using ``debugfs``.
+
+    A loop mount needs root. Reading an ext4 image does not: ``debugfs -R rdump``
+    copies the tree out as the invoking user, which is enough to have a real rootfs
+    on disk in a sandbox or a CI runner.
+
+    It is not enough for a boot: file ownership inside the image is not restored
+    without root, and Android expects it. So the result says so instead of pretending
+    the tree is ready to boot.
+    """
+    for tool in ("debugfs",):
+        if shutil.which(tool) is None:
+            raise WaydroidError(f"{tool} مش موجود على الجهاز، مفيش تجميع من غير root")
+    for image in (system_image, vendor_image):
+        if not Path(image).is_file():
+            raise WaydroidError(f"الصورة مش موجودة: {image}")
+    target = Path(rootfs)
+    try:
+        target.mkdir(parents=True, exist_ok=True)
+        os.chmod(target, DIR_MODE)
+    except OSError as error:
+        raise WaydroidError(f"مش قادر أجهّز مكان الـrootfs: {error}") from error
+    for image in (system_image, vendor_image):
+        try:
+            finished = subprocess.run(["debugfs", "-R", f"rdump / {target}", str(image)],
+                                      capture_output=True, timeout=1800, shell=False,
+                                      check=False)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise WaydroidError(f"مش قادر أقرأ الصورة: {error}") from error
+        if finished.returncode != 0:
+            tail = (finished.stderr or b"").decode("utf-8", "replace")[-400:]
+            raise WaydroidError("فك الصورة فشل: " + tail.strip())
+    # rdump touches the mode of the folder it writes into; the folder stays private.
+    try:
+        os.chmod(target, DIR_MODE)
+    except OSError as error:
+        raise WaydroidError(f"مش قادر أقفل صلاحيات الـrootfs: {error}") from error
+    entries = 0
+    for _root, _dirs, files in os.walk(target):
+        entries += len(files)
+    if entries == 0:
+        raise WaydroidError("الـrootfs طلع فاضي")
+    return {"rootfs": str(target), "files": entries, "owner_preserved": False,
+            "note": "الملكية جوه الصورة مش بتترجع من غير root، فالتجميع ده مش إقلاع"}
+
+
 def _forget(path: Path) -> None:
     try:
         path.unlink()
@@ -303,5 +353,5 @@ def _forget(path: Path) -> None:
 
 
 __all__ = ["CONFIG_NAME", "INDEX_SYSTEM", "INDEX_VENDOR", "MIRROR", "PINNED", "Part",
-           "ROOTFS_PATH", "WaydroidError", "assemble_plan", "config_text", "install",
-           "newest", "part", "unpack", "verify_against_index"]
+           "ROOTFS_PATH", "WaydroidError", "assemble_plan", "assemble_unprivileged",
+           "config_text", "install", "newest", "part", "unpack", "verify_against_index"]
