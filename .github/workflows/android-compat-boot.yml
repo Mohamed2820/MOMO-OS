@@ -1,0 +1,157 @@
+name: Android compat boot
+
+# Boots Waydroid inside a real x86_64 Linux guest on a KVM-capable runner and
+# runs one Android application in it. The runner probe showed /dev/kvm present,
+# 4 cpus and 15 GB, so this is the honest way to stop saying "not verified":
+# a guest that really starts the container and really runs an app.
+#
+# The guest is Ubuntu 24.04 cloud image; everything it does is printed to the
+# serial console, which this job prints at the end. Nothing here is claimed
+# unless the console shows it.
+
+on:
+  push:
+    branches: ["feat/**"]
+    paths: [".github/workflows/android-compat-boot.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Install the VM tooling
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/azure-cli.list
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 qemu-utils cloud-image-utils
+      - name: Prepare the guest seed
+        run: |
+          set -euo pipefail
+          mkdir -p vm
+          cat > vm/user-data <<'USERDATA'
+          #cloud-config
+          write_files:
+            - path: /root/probe.sh
+              permissions: '0755'
+              content: |
+                #!/bin/bash
+                # Everything printed here reaches the serial console, which the job prints.
+                exec > >(tee -a /dev/console) 2>&1
+                set -x
+                echo "PROBE guest kernel: $(uname -r)"
+                echo "PROBE guest cpus: $(nproc) memory: $(free -g | awk '/^Mem:/{print $2}')GB"
+
+                export DEBIAN_FRONTEND=noninteractive
+                apt-get update -y
+                apt-get install -y curl ca-certificates gnupg lsb-release weston unzip
+
+                echo "PROBE binder module candidates:"
+                find /lib/modules -name 'binder*' 2>/dev/null | head -5
+                modprobe binder_linux || apt-get install -y "linux-modules-extra-$(uname -r)" && modprobe binder_linux
+                lsmod | grep -i binder || echo "PROBE binder module NOT loaded"
+                mkdir -p /dev/binderfs
+                mount -t binder binder /dev/binderfs && ls /dev/binderfs | head
+                echo "PROBE binderfs mounted: $(grep -c binderfs /proc/mounts)"
+
+                curl -s https://repo.waydro.id | bash || echo "PROBE waydroid repo script failed"
+                apt-get install -y waydroid || echo "PROBE waydroid install failed"
+                command -v waydroid && waydroid --version
+
+                cd /root
+                SYS_URL="https://ota.waydro.id/system/lineage/waydroid_x86_64/VANILLA.json"
+                VEN_URL="https://ota.waydro.id/vendor/waydroid_x86_64/MAINLINE.json"
+                curl -fsSL "$SYS_URL" -o sys.json || echo "PROBE system index fetch failed"
+                curl -fsSL "$VEN_URL" -o ven.json || echo "PROBE vendor index fetch failed"
+                python3 - <<'PY' || echo "PROBE image fetch failed"
+                import json, urllib.request, hashlib, pathlib
+                def newest(path):
+                    doc = json.load(open(path))
+                    return sorted(doc, key=lambda e: e.get("datetime", 0))[-1]
+                for index, out in (("sys.json", "system.zip"), ("ven.json", "vendor.zip")):
+                    entry = newest(index)
+                    url = entry["url"]
+                    print("PROBE downloading", entry["filename"], entry["id"], flush=True)
+                    data = urllib.request.urlopen(url, timeout=600).read()
+                    digest = hashlib.sha256(data).hexdigest()
+                    assert digest == entry["id"], (digest, entry["id"])
+                    pathlib.Path(out).write_bytes(data)
+                    print("PROBE verified", out, len(data), digest, flush=True)
+                PY
+
+                export WAYLAND_DISPLAY=wayland-1
+                weston --backend=headless-backend.so --width=1024 --height=768 --idle-time=0 &
+                sleep 5
+                ls -l /run/user/0/wayland-* 2>/dev/null || true
+                export XDG_RUNTIME_DIR=/run/user/0
+                mkdir -p $XDG_RUNTIME_DIR && chmod 700 $XDG_RUNTIME_DIR
+                weston --backend=headless-backend.so --width=1024 --height=768 --idle-time=0 &
+                sleep 5
+                ls -l $XDG_RUNTIME_DIR
+
+                echo "PROBE waydroid init with the pinned images"
+                waydroid init -f -c /root/system.zip -v /root/vendor.zip || waydroid init -f || echo "PROBE waydroid init failed"
+
+                echo "PROBE starting the session"
+                waydroid session start &
+                for i in $(seq 1 60); do
+                  sleep 5
+                  status=$(waydroid status 2>&1 || true)
+                  echo "PROBE status $i: $status"
+                  echo "$status" | grep -qi "RUNNING" && break
+                done
+
+                echo "PROBE installing a demo app"
+                apt-get install -y wget
+                wget -q -O /root/demo.apk "https://f-droid.org/repo/org.fdroid.fdroid_1021051.apk" || echo "PROBE demo apk download failed"
+                waydroid app install /root/demo.apk && echo "PROBE app installed" || echo "PROBE app install failed"
+                waydroid app launch org.fdroid.fdroid && echo "PROBE app launched" || echo "PROBE app launch failed"
+                sleep 20
+                echo "PROBE running android processes:"
+                waydroid shell ps -A 2>&1 | head -20
+                waydroid shell pidof org.fdroid.fdroid 2>&1 || echo "PROBE app not in process list"
+                waydroid shell screencap -p /sdcard/shot.png 2>&1 && waydroid shell ls -l /sdcard/shot.png 2>&1
+                echo "PROBE DONE"
+                poweroff -f
+          runcmd:
+            - [ bash, /root/probe.sh ]
+          USERDATA
+          cat > vm/meta-data <<'METADATA'
+          instance-id: momo-compat
+          local-hostname: momo-compat
+          METADATA
+          cloud-localds vm/seed.iso vm/user-data vm/meta-data
+          wget -q https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img -O vm/base.img
+          qemu-img create -f qcow2 -F qcow2 -b "$PWD/vm/base.img" vm/disk.qcow2 30G
+          ls -l vm
+      - name: Boot the guest and run the probe
+        run: |
+          set -uo pipefail
+          ls -l /dev/kvm
+          sudo chmod 666 /dev/kvm || true
+          test -r /dev/kvm && echo "kvm readable by the runner user"
+          timeout --signal=KILL 4200 qemu-system-x86_64 \
+            -enable-kvm -cpu host -smp 4 -m 8192 \
+            -drive file=vm/disk.qcow2,if=virtio \
+            -drive file=vm/seed.iso,if=virtio,media=cdrom \
+            -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
+            -serial file:vm/serial.log -display none \
+            -no-reboot || echo "PROBE qemu exited non-zero"
+      - name: Print what the guest did
+        if: always()
+        run: |
+          set -uo pipefail
+          echo "===== serial log ====="
+          cat vm/serial.log || true
+          echo "===== probe lines ====="
+          grep -a "PROBE" vm/serial.log | tail -60 || true
+      - name: Upload the serial log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-compat-serial
+          path: vm/serial.log
+          if-no-files-found: warn
