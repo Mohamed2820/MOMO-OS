@@ -132,6 +132,30 @@ To re-pin: take the entry `newest()` returns, replace that one tuple entry, reco
 `.datetime` in `published`, and run `verify_against_index` to prove the pin matches
 the channel.
 
+## Building the rootfs: three levels, named honestly
+
+1. **The plan (root, loop mount).** `assemble_plan()` returns the `mount -o loop` and
+   `cp -a` commands a real install would run. They need root and they are not run.
+2. **Unprivileged assembly (no root).** `assemble_unprivileged()` reads both images
+   with `debugfs -R rdump` and writes the tree into a 0700 folder. This one really
+   runs, and it is tested against two real ext4 images built by the test itself. What
+   it cannot do is restore file ownership: without root the files come out owned by
+   the invoking user, and Android expects its own owners. The result says
+   `owner_preserved: false` and the note says it plainly — an assembled tree, not a
+   bootable one.
+3. **Boot.** Starting the container needs a kernel with `binder_linux` and `ashmem`,
+   root inside that guest, and a display path. None of that exists on this build host
+   (no binderfs, no ashmem, no lxc, no root), so nothing here boots anything.
+
+## Where this is tested: a Linux guest, not the owner's phone
+
+The agreed acceptance path is an x86_64 Linux guest in an emulator or VM, not root on
+a physical phone: the images are x86_64, and the guest supplies the kernel pieces and
+the privileges. Waydroid documents that route itself
+(<https://docs.waydro.id/faq/get-waydroid-to-work-through-a-vm>). The steps that need
+that guest are: assembling from the real images with ownership intact, booting the
+container, and running one demo Android application.
+
 ## Still open, and needs a device
 
 - creating and starting the container from a real image, and proving the rendered
