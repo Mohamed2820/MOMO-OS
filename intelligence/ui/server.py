@@ -495,6 +495,19 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             self._json(HTTPStatus.OK, state.as_json())
             return
+        if route == "/api/android/download":
+            if body.get("confirm") is not True:
+                self._json(HTTPStatus.BAD_REQUEST,
+                           {"error": "refused",
+                            "reason": "التنزيل محتاج تأكيد صريح على التنزيل نفسه"})
+                return
+            try:
+                state = self.server.android.download(approved=True)
+            except AndroidError as error:
+                self._json(HTTPStatus.BAD_REQUEST, {"error": "refused", "reason": str(error)})
+                return
+            self._json(HTTPStatus.OK, state.as_json())
+            return
         if route == "/api/android/forget":
             try:
                 state = self.server.android.forget_source()
