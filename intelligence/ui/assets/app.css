@@ -318,3 +318,7 @@ pre.reader.note-text {
   font-size: 15px;
   resize: vertical;
 }
+
+/* A hidden block stays hidden: the display rules above would otherwise win over
+   the attribute, and a confirmation step would show before it is asked for. */
+[hidden] { display: none !important; }
