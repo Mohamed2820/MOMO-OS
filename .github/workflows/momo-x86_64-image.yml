@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Check out MOMO OS
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install host build and emulator dependencies
         run: |
