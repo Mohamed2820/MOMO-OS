@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Commands that wait for the person's yes.
 
 An approval is created here and can only be answered from the interface. The

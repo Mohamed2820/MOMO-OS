@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Score observable MOMO CELL engineering evidence, not model prose."""
 from __future__ import annotations
 

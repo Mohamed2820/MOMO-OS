@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Sign a release artifact with the MOMO-OS keystore, without holding the key.
 
 The keystore and its password are never in this repository and never in the

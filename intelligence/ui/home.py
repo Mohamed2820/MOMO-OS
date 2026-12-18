@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """The home screen: the applications, and one search over what is on the device.
 
 Search is local and bounded. It looks in two places and nowhere else:

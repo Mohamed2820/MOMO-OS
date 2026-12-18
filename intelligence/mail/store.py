@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Mail accounts on this device: the address, the server, and the password.
 
 The account list is a small file the person owns, and each password lives in the

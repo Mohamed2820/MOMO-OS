@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Apply real cgroup v2 limits to a worker, or refuse to run it.
 
 Two backends, tried in this order:

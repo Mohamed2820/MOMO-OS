@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Strict bounded framing for the MOMO local IPC protocol.
 
 This module validates transport framing and message shape only. It does not

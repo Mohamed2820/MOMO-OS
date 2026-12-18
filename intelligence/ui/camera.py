@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """The camera: a still the owner took, written where the gallery already looks.
 
 The page asks the browser for the camera, draws one frame, and sends it here as a

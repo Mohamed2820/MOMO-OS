@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """What this device actually is, read from the device itself.
 
 The settings screen says true things about the machine: how much room the file

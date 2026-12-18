@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """A calendar that lives on this device: what the person wrote, and nothing else.
 
 An event is a title, a start on the person's own clock, and how long it lasts. The

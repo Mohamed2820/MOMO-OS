@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """MOMO autonomous engineering worker.
 
 The worker proposes a bounded patch through a configured OpenAI-compatible

@@ -1,7 +1,11 @@
 # Licensing and Notices Policy
 
 ## Current status
-No repository-wide license is declared yet. Do not assume MOMO-owned files or the repository as a whole are licensed for redistribution until an explicit license is added by the maintainer.
+MOMO-owned code is proprietary. The terms are in the repository root `LICENSE`:
+all rights are reserved, this is not open source, and no permission to copy,
+modify or redistribute MOMO-owned code is granted beyond what that file states.
+Third-party components keep their own licenses (see below), and any
+redistribution still has to satisfy them.
 
 ## Third-party code
 Each component retains its original license unless a valid relicensing arrangement exists. Before copying, modifying, distributing, or linking a component:

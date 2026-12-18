@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Unprivileged, read-only MOMO local IPC status service.
 
 The service accepts only root-owned local clients and one read-only operation.

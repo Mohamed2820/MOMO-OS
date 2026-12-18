@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Gate one whole MOMO CELL task: plan, human approval, limits, journal.
 
 The sandbox answers "what may this process touch". This module answers the same

@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """A real shell on a real terminal, inside one folder and inside its limits.
 
 The shell is spawned on a pseudo terminal, so programs that check for a terminal

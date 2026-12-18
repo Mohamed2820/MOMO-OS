@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Validate a human-assigned GitHub Issue as one bounded MOMO CELL task."""
 from __future__ import annotations
 

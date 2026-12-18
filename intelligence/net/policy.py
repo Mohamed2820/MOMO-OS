@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Decide whether an outbound request may leave this device, and to where.
 
 The browser is the first component that needs the network, so the rule lives in

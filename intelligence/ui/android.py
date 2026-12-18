@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """The Android layer's state, as the person is allowed to see it.
 
 This service holds three facts and refuses to invent a fourth:

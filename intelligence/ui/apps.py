@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """The first system applications: files and clock, with no writes.
 
 Both services answer from this host and refuse anything outside the box they

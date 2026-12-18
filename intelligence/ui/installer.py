@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """The installer: it finds a package, checks it, and stages it. It installs nothing.
 
 Installing an Android package is the platform's job, and this device does not have

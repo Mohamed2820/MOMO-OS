@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Durable SQLite-backed task journal for the MOMO runtime.
 
 This store persists task state and transition events. It does not execute tools,

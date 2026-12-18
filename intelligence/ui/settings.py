@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """The settings application: the person's own choices, and their own key.
 
 Two files, both private to this device and both outside the repository:

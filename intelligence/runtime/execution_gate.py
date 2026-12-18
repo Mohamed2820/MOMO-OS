@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """The single authorization point for starting tasks and steps.
 
 Every transition into EXECUTING and every RUNNING step start for a plan-bound

@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Shared immutable Stage 1 worker safety policy."""
 from __future__ import annotations
 

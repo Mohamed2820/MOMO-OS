@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """SQLite-backed capability grant broker with durable replay limits.
 
 This is a policy evaluator and audit journal. It does not execute tools or

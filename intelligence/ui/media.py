@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Photos and sound from the file area, and nothing else.
 
 The media application shows what the person already has on the device. It reads

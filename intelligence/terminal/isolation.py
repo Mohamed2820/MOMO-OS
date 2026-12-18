@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """The kernel's own walls around the terminal shell.
 
 The text policy is a first warning, not the wall. The wall is bubblewrap: a new

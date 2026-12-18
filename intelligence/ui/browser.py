@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """The browser application: one address, one page, no automatic loading.
 
 A navigation happens only because the person typed an address and pressed go.

@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """A bounded IMAP read: TLS, a timeout, a cap, and headers only.
 
 The client opens a connection only when the person asks for mail, and it reads

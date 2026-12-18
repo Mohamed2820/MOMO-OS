@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Repository tools used by the MOMO CELL agent runtime.
 
 Deliberately free of provider/model concerns: these helpers read the working

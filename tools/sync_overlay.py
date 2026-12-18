@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Keep the Buildroot runtime mirror in sync with the Python source of truth.
 
 The Buildroot overlay ships a copy of the MOMO runtime modules so the image can

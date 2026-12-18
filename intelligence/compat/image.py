@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """An Android image: described, verified, and downloaded only with a yes.
 
 The image is not part of the system. It is fetched at first use, once the owner of

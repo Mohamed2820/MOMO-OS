@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Mail passwords at rest: sealed with a device key, never stored as text.
 
 A password on disk is a password in every backup, every debug dump and every

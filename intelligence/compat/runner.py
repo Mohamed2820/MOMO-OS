@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Running the container's two commands, behind a seam a test can watch.
 
 Nothing in this module runs on import, and nothing runs unless every gate passes:

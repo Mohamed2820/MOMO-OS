@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Sandbox profiles and capability probes for the tool executor.
 
 A profile is the set of OS mechanisms a worker must run under. The rule here is

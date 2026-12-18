@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Linux AF_UNIX peer identity helpers backed by kernel-provided credentials.
 
 This module authenticates the connected local process identity only. It does

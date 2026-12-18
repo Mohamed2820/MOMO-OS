@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Serve the MOMO interface on loopback: ``python3 -m intelligence.ui``.
 
 The port defaults to 0, so the operating system picks a free one and the URL is

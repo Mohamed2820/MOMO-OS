@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Data model for the durable step-execution journal.
 
 Split out of ``step_journal`` so the record types can be imported without

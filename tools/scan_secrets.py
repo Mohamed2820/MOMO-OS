@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Fail when a tracked file looks like it contains a credential.
 
 Repository-owned and dependency-free so the check needs no third-party action

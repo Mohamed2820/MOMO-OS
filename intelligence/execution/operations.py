@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Typed operation catalog for the MOMO executor.
 
 An operation is the only thing a worker may be asked to perform. Each one

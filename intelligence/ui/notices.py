@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Notifications: a short, local list of what happened on this device.
 
 A system application posts a notice when something finishes or needs the person:

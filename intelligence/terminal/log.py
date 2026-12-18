@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Every command the terminal saw, in a local log on this device.
 
 The log is one JSON object per line: what was asked, what the policy said, and

@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Fetch a page under the network policy, and reduce it to readable text.
 
 Everything here is bounded: a URL is checked before it is opened, every redirect

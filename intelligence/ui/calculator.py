@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """A calculator that reads arithmetic and never runs a program.
 
 ``eval`` is not used here and never will be: the expression is split into numbers

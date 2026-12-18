@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Bounded tool-calling runtime for MOMO CELL.
 
 The model requests typed capabilities; the host validates and executes them.

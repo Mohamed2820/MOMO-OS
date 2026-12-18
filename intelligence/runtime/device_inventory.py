@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Conservative runtime device inventory.
 
 This module reports facts it can observe and keeps unverified hardware

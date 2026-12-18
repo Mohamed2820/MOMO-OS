@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Policy-aware bridge between durable tasks, plans and capability grants."""
 from __future__ import annotations
 

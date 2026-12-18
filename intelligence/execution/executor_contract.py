@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Request/response contract between the runtime and a future tool executor.
 
 The executor is not implemented yet. This module defines exactly what a request

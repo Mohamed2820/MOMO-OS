@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """The Waydroid images: pinned, checked, unpacked, and never claimed to run.
 
 The manifest below is the only place these numbers live. Every part carries the

@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """One-shot, policy-bounded autonomous repository repair worker."""
 from __future__ import annotations
 

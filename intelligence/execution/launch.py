@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Compose the sandbox command with the cgroup that enforces its budgets.
 
 ``worker_command`` answers what a supervisor runs. This module answers what that

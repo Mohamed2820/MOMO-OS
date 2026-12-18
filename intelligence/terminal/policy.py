@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """What the terminal runs, what it refuses, and what waits for a person's yes.
 
 The shell is confined by its working folder and by the resource limits it runs

@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Publish a MOMO CELL plan on its Issue and report whether it is approved.
 
 The comment this module posts is built from the plan alone. Nothing a model

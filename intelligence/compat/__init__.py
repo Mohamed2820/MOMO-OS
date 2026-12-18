@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """The Android compatibility layer, as far as it honestly goes today.
 
 Nothing in this package starts a container or installs an image. Phase one answers

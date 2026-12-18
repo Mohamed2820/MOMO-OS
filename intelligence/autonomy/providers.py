@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Central model and provider configuration for MOMO CELL.
 
 One place for the provider, the default model, the ordered fallback, the

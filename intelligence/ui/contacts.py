@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """The person's contacts, on this device: a name and how to reach it.
 
 Nothing here reads the phone's address book, asks a server to look a number up, or

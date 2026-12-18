@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """The mail application: the accounts, and one bounded inbox read per request.
 
 Nothing here connects on its own. A fetch happens because the person pressed a

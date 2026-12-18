@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Prompt construction for the MOMO CELL engineering worker.
 
 Kept apart from the runtime loop so the worker contract can be reviewed and

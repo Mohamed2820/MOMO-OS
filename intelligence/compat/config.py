@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """The container description, and every reason a start is refused.
 
 This is a plan, written down precisely so the next phase is execution rather than

@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Durable step-execution journal; deliberately does not execute tools.
 
 The journal records intent and outcomes around an external executor. A process

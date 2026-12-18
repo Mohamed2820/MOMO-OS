@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Typed, platform-neutral contracts for MOMO hardware adapters.
 
 This module defines interfaces and result types only. It intentionally contains

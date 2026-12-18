@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Serve the MOMO interface on loopback, and nowhere else.
 
 Why a local web UI rather than a native toolkit:

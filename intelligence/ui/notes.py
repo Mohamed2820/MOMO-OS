@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Notes: what the owner wrote, on this device, and nothing else.
 
 A note is a title and a body, kept in one private local file (0600 in a 0700

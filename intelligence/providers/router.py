@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Provider-neutral model routing policy for MOMO.
 
 This module selects a configured provider profile. It does not store credentials,

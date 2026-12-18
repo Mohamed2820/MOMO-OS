@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """What this host can actually give a container, read from facts and not assumed.
 
 Every fact this module uses is a file or a lookup that can be handed in, so the

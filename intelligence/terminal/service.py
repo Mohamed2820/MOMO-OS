@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """One terminal: classify the command, ask when needed, run it, log it.
 
 The order is fixed and there is no other way in:

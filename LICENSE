@@ -1,0 +1,28 @@
+Copyright (c) 2026 Mohamed Hisham. All rights reserved.
+
+This repository is proprietary source. It is not open source, and no
+open-source license is granted.
+
+1. No permission is granted to copy, modify, merge, publish, distribute,
+   sublicense or sell this software, in whole or in part, without the prior
+   written permission of the copyright holder.
+
+2. Third-party components keep their own licenses and notices. Nothing in this
+   file changes the terms of any third-party component used by this project.
+
+3. The software is provided "as is", without warranty of any kind, express or
+   implied, including but not limited to the warranties of merchantability,
+   fitness for a particular purpose and non-infringement. In no event shall the
+   copyright holder be liable for any claim, damages or other liability arising
+   from the software or from the use of the software.
+
+4. Permission requests: open an issue in this repository. Security reports: use
+   the private advisory described in SECURITY.md, never a public issue.
+
+This file covers MOMO-owned code only. Android platform components, the Linux
+kernel, Buildroot and every dependency pinned under manifests/ keep their own
+licenses, and redistribution has to satisfy those licenses first. See
+docs/LICENSING.md for the third-party policy and the release gate.
+
+Copyright holder: Mohamed Hisham (GitHub: Mohamed2820)
+Project: MOMO-OS

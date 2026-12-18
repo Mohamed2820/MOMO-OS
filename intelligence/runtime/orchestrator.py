@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """Deterministic multi-agent plan validation and scheduling primitives.
 
 No model calls or tool side effects happen here. The orchestrator validates a

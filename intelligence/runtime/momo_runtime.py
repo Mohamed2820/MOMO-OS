@@ -1,3 +1,4 @@
+# © 2026 Mohamed Hisham. All rights reserved. See LICENSE.
 """MOMO's provider-neutral, capability-mediated task runtime core.
 
 This module deliberately contains no model SDK, Android bridge, shell executor,
