@@ -178,7 +178,7 @@ jobs:
           PY
       - name: Upload the self-test artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: momo-exec-selftest
           path: ${{ runner.temp }}/momo-exec-selftest.json
