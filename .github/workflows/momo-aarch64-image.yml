@@ -146,7 +146,7 @@ jobs:
 
       - name: Upload AArch64 image and test evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: momo-os-aarch64-${{ github.sha }}
           path: |
