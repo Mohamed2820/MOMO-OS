@@ -28,3 +28,6 @@ Thumbs.db
 
 # Local virtualenv for running the tests
 .venv/
+
+# Build outputs for the x86_64 image target
+build/

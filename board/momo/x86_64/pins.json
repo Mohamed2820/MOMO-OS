@@ -1,0 +1,39 @@
+{
+  "release": "0.1.0-alpha",
+  "kernel_release": "5.15.0-25-generic",
+  "qemu": {
+    "machine": "pc",
+    "memory_mb": 512,
+    "display": "virtio-gpu-pci 720x1280"
+  },
+  "artifacts": [
+    {
+      "name": "kernel",
+      "filename": "linux-image-unsigned-5.15.0-25-generic_5.15.0-25.25_amd64.deb",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-image-unsigned-5.15.0-25-generic_5.15.0-25.25_amd64.deb",
+      "sha256": "ac69df20790c48217eb1386ef81fd10d3f20a4ede4dab81cc107c65d29549fa0",
+      "note": "Ubuntu 22.04 LTS generic kernel. ext4, ata_piix and the framebuffer console are built in, so the image boots with no initramfs."
+    },
+    {
+      "name": "modules",
+      "filename": "linux-modules-5.15.0-25-generic_5.15.0-25.25_amd64.deb",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-modules-5.15.0-25-generic_5.15.0-25.25_amd64.deb",
+      "sha256": "d0ba4087d9e1d497925b3481d3531fba6c2a852855f8019d73b0b1385aa4da1f",
+      "note": "Only the twelve modules the virtio GPU and its frame-buffer helpers need are copied into the image."
+    },
+    {
+      "name": "busybox",
+      "filename": "busybox-static_1.30.1-7ubuntu3_amd64.deb",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/b/busybox/busybox-static_1.30.1-7ubuntu3_amd64.deb",
+      "sha256": "3b7c609b27ceee49ae6a78ae6a0b2435c353dbbe8ffe46897b9ba2d228c4ca0d",
+      "note": "Static busybox for insmod, poweroff and dmesg, which the Ubuntu base root filesystem does not carry."
+    },
+    {
+      "name": "base",
+      "filename": "ubuntu-base-22.04.5-base-amd64.tar.gz",
+      "url": "https://cdimage.ubuntu.com/ubuntu-base/releases/22.04.5/release/ubuntu-base-22.04.5-base-amd64.tar.gz",
+      "sha256": "242cd8898b33ea806ef5f13b1076ed7c76f9f989d18384452f7166692438ff1a",
+      "note": "Ubuntu 22.04.5 minimal root filesystem: bash, coreutils, dpkg and the shared libraries."
+    }
+  ]
+}

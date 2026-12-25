@@ -1,0 +1,17 @@
+# Modules the MOMO shell needs, in the order they must load.
+#
+# The image has no depmod and no udev, so the order is written out by hand:
+# the frame-buffer helpers first, then the DRM core, then the virtio GPU the
+# QEMU bring-up target presents. Paths are relative to /lib/modules/<release>/.
+momo/syscopyarea.ko
+momo/sysfillrect.ko
+momo/sysimgblt.ko
+momo/fb_sys_fops.ko
+momo/rc-core.ko
+momo/cec.ko
+momo/virtio_dma_buf.ko
+momo/drm.ko
+momo/drm_kms_helper.ko
+momo/ttm.ko
+momo/drm_ttm_helper.ko
+momo/virtio-gpu.ko

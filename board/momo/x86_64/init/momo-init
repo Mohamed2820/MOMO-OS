@@ -1,0 +1,52 @@
+#!/bin/sh
+#
+# PID 1 for the MOMO OS x86_64 bring-up image.
+#
+# It brings up the filesystems the rest of the system expects, loads the
+# modules the framebuffer needs, runs the MOMO first-boot checks and hands the
+# console to the shell. It never returns: the shell owns the machine until it
+# powers it off.
+#
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export HOME=/root
+
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mount -t devtmpfs dev /dev 2>/dev/null
+mkdir -p /dev/pts /run/momo /tmp
+mount -t devpts devpts /dev/pts 2>/dev/null
+
+hostname momo-x86_64 2>/dev/null
+
+release="$(uname -r)"
+while read -r module; do
+  case "$module" in
+    ''|'#'*) continue ;;
+  esac
+  if insmod "/lib/modules/$release/$module" 2>/dev/null; then
+    echo "[MOMO] module $(basename "$module" .ko) loaded"
+  else
+    echo "[MOMO] module $(basename "$module" .ko) did not load"
+  fi
+done < /etc/momo/modules.load
+
+if [ ! -e /dev/fb0 ]; then
+  echo "[MOMO] no framebuffer device; the shell cannot start"
+fi
+
+# The kernel console binds to the framebuffer and keeps repainting its cursor
+# in the corner of whatever the shell draws. Hand the framebuffer over.
+for vtcon in /sys/class/vtconsole/vtcon*; do
+  [ -e "$vtcon/bind" ] || continue
+  case "$(cat "$vtcon/name" 2>/dev/null)" in
+    *"frame buffer"*)
+      if echo 0 > "$vtcon/bind" 2>/dev/null; then
+        echo "[MOMO] framebuffer console released to the shell"
+      fi
+      ;;
+  esac
+done
+
+/etc/init.d/S99momo start
+
+exec /usr/bin/momoui
