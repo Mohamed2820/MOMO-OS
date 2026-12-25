@@ -264,6 +264,31 @@ class StepExecutionJournal:
             self._last_verified_event_hash(connection, task_id, step_id)
         return True
 
+    def append_note(self, task_id: str, step_id: str, note: str) -> StepExecutionEvent:
+        """Append one evidence note to the hash chain without changing step state.
+
+        Notes carry what a step observed and did: the state before it ran, the
+        diagnosis behind it, the operation it dispatched and the state after.
+        They live in the same tamper-evident chain as the transitions, but they
+        are not transitions: ``previous`` equals ``current`` and no step record
+        is written.
+        """
+        if not isinstance(note, str) or not note.strip():
+            raise ValueError("A journal note requires text")
+        now = self._now()
+        with self._connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute(
+                "SELECT status FROM task_step_executions WHERE task_id = ? AND step_id = ?",
+                (task_id, step_id),
+            ).fetchone()
+            if row is None:
+                raise StepExecutionNotFoundError((task_id, step_id))
+            state = row["status"]
+            self._event(connection, task_id, step_id, state, state, note.strip(), now)
+            connection.commit()
+        return self.list_events(task_id, step_id)[-1]
+
     def register_plan_steps(
         self,
         connection: sqlite3.Connection,
