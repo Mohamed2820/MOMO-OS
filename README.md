@@ -162,7 +162,5 @@ Security rules the project holds itself to:
 
 ## License
 
-The license decision is open. `LICENSE` currently carries the MIT text;
-[docs/LICENSING.md](docs/LICENSING.md) records the licensing policy and the
-third-party obligations, and the maintainer's decision is what settles it.
-Third-party components keep their own licenses.
+MIT. See [LICENSE](LICENSE) and [docs/LICENSING.md](docs/LICENSING.md).
+Third-party components keep their own licenses and notices.
