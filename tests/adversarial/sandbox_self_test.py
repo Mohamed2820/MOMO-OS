@@ -26,6 +26,9 @@ import sys
 import time
 from string import Template
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from sandbox_userns import userns_prefix  # noqa: E402
+
 SCENARIO_SECONDS = 20
 MAX_PROCESSES = 64
 MEMORY_MB = 256
@@ -197,8 +200,7 @@ EXPECT_TIMEOUT_KILL = "timeout_escape"
 
 def userns_ready() -> tuple[bool, str]:
     uid, gid = os.getuid(), os.getgid()
-    probe = ["unshare", f"--map-users={uid},{uid},1", f"--map-groups={gid},{gid},1",
-             "--user", "--", sys.executable, "-c", "print('userns-ok')"]
+    probe = userns_prefix(uid, gid) + ["--", sys.executable, "-c", "print('userns-ok')"]
     try:
         done = subprocess.run(probe, capture_output=True, text=True, timeout=30)  # noqa: B603
     except (OSError, subprocess.SubprocessError) as exc:
@@ -260,8 +262,7 @@ def run_scenario(name: str) -> dict:
             "    run()\n"
         )
         inner = [sys.executable, "-c", source]
-    flags = ["unshare", f"--map-users={uid},{uid},1", f"--map-groups={gid},{gid},1",
-             "--user", "--propagation", "unchanged",
+    flags = userns_prefix(uid, gid) + ["--propagation", "unchanged",
              "--mount", "--pid", "--net", "--ipc", "--uts", "--fork", "--kill-child"]
     command = flags + ["--", "timeout", "-s", "KILL", str(SCENARIO_SECONDS + 2)] + inner
     return _run_command(name, command)

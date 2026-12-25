@@ -46,6 +46,9 @@ from intelligence.execution.sandbox import (
 )
 from intelligence.runtime.momo_runtime import Risk
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sandbox_userns import userns_prefix  # noqa: E402
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKER = REPO_ROOT / "board" / "momo" / "rootfs-overlay" / "usr" / "bin" / "momo-exec"
 SCENARIO_SECONDS = 20
@@ -97,11 +100,11 @@ class Supervisor:
         }
 
     def _namespaces(self) -> list[str]:
-        return [
-            "unshare",
-            f"--map-users={self.uid},{self.uid},1",
-            f"--map-groups={self.gid},{self.gid},1",
-            "--user", "--propagation", "unchanged",
+        # The mapping has to put this uid inside the namespace as itself; see
+        # sandbox_userns for why, and for the hosts whose unshare cannot write
+        # that map on its own.
+        return userns_prefix(self.uid, self.gid) + [
+            "--propagation", "unchanged",
             "--mount", "--pid", "--net", "--ipc", "--uts", "--fork", "--kill-child",
             "--",
         ]
@@ -165,8 +168,7 @@ def available() -> tuple[bool, str]:
         except OSError as exc:
             return False, f"cannot inspect /proc/self/ns/{entry}: {exc.strerror}"
     probe = subprocess.run(  # noqa: B603
-        ["unshare", f"--map-users={os.getuid()},{os.getuid()},1",
-         f"--map-groups={os.getgid()},{os.getgid()},1", "--user", "--", "true"],
+        userns_prefix(os.getuid(), os.getgid()) + ["--", "true"],
         capture_output=True, text=True, timeout=30,
     )
     if probe.returncode != 0:

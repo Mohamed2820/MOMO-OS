@@ -260,6 +260,17 @@ A host can hand out a user namespace and still hide this process's own namespace
 links from the worker. The integration tests therefore probe the worker itself
 before they run, and the probe result decides what happens next.
 
+The tests place the worker in a user namespace that maps the caller's uid to
+itself, so a process inside is neither root nor nobody: an escalation attempt
+has something to be refused against, and the workspace stays readable.
+`unshare` could only write that map itself from util-linux 2.38 on, so hosts
+still on 2.37 (Ubuntu 22.04, RHEL 9) reported "unprivileged user namespaces are
+unavailable" and the matrix never ran there. `tests/sandbox_userns.py` writes
+the map itself on those hosts and then creates the remaining namespaces before
+the exec, because a process that exec'd between the two would lose its
+capabilities in the new namespace and every later `unshare` would fail with
+EPERM.
+
 Skipping is allowed in one job only: the `validate` job sets `MOMO_ALLOW_SKIP=1`,
 and every skipped test prints its own name and the reason. Every other job runs
 with the variable unset, where a worker that cannot run is a failure, never a
