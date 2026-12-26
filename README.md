@@ -2,112 +2,167 @@
 
 **العربية: [README.ar.md](README.ar.md)**
 
-**AI-native, device-adaptive mobile computing platform — cloud-first development workspace.**
+A Linux-based operating system for phones, built around an AI agent that runs the
+device under your approval. Not a layer on top of Android: MOMO OS aims to be the
+system itself, on ordinary phones, with the permissions and the hardware access
+that a phone OS owes the person holding it.
 
-MOMO OS aims to become a Linux-like, multi-device mobile platform: one consistent MOMO experience over separately maintained Android-compatible and mainline-Linux platform tracks, with hardware-specific adapters and evidence-based device support.
+> **Where it stands (26 December 2026).** The system runs today as a real Linux
+> system: a Buildroot image that boots in QEMU, an Arabic right-to-left shell with
+> seventeen screens, an agent runtime with a permission broker, and an execution
+> sandbox that refuses to run a tool when the kernel cannot enforce its limits.
+> 821 tests pass. **It does not install on a phone yet:** no ROM, no supported
+> device model, and Android applications need a rooted device before the
+> compatibility layer can start. Nothing here is a release.
 
-> **Status:** Architecture, initial runtime core, and feasibility research. No ROM is currently declared buildable or installable. No single phone or Android release defines the product. Galaxy A17 LTE (SM-A175F) is only one possible device-port research candidate; compatibility is not confirmed.
+## What works today
 
-## Engineering strategy
+**A real interface, in Arabic, right to left.** Seventeen screens served by a
+standard-library HTTP server bound to loopback: home and search, files, clock,
+terminal, mail, calendar, contacts, notes, calculator, camera, gallery and audio,
+music, browser, settings, notifications, the APK installer and an Android status
+screen. Thirteen of them are in the launcher; mail, gallery and notifications are
+reached from where they belong.
+The screens are server-rendered HTML with small scripts; there is no build step
+and no framework to install.
 
-**Reuse → Integrate → Modify → Extend → Verify**
+**An agent runtime that can be held to account.** A persistent task store and
+state machine, a task coordinator, an orchestrator, a model router (bring your own
+provider and key; Groq's `openai/gpt-oss-120b` is the default), a persistent
+permission broker, and approval-gated execution with a step journal: every planned
+step is recorded with the digest of the approval that allowed it.
 
-- Track upstream projects through manifests and pinned revisions.
-- Fork only components that need sustained MOMO-specific development.
-- Keep MOMO-owned code and patches separate from upstream sources where practical.
-- Record provenance, revision, license, patches, and synchronization procedure for every dependency.
-- Use cloud environments for source checkout and Android builds; do not require large local source checkouts on the maintainer's phone.
-- Public visibility is not permission to ignore license obligations.
+**An execution sandbox with nothing weaker behind it.** A tool call runs as one
+typed operation, never a shell string. The worker starts inside its own user, pid,
+mount, network, ipc and uts namespaces, applies a seccomp deny-list, and is placed
+in a cgroup v2 with a memory ceiling and a process ceiling. If the host cannot
+enforce any of those, the operation is refused rather than run unmeasured. The
+adversarial matrix that proves it runs the attacks for real: a fork bomb, a
+socket, a privilege escalation, a write outside the workspace, a read of
+`/etc/passwd`, and a run that outlives its deadline.
 
-## Architecture
+**System services that do not trust their callers.** IPC between MOMO services
+identifies the caller from the kernel's `SO_PEERCRED` on a Unix socket, not from a
+claim in the message. Mail passwords are sealed with a device key, never stored as
+text. Signing keys live in a vault, never in the repository.
 
-| Layer | Responsibility |
-|---|---|
-| Platform tracks | Android-compatible AOSP/ACK track and mainline-Linux mobile track |
-| Device support | Per-device profiles, boot chain, kernel, vendor components, HAL/adapters and hardware validation |
-| MOMO system services | Permission broker, automation, app/task integration and system APIs |
-| MOMO interface | Mobile shell, desktop mode, windows, voice and accessibility |
-| MOMO intelligence | Multi-agent orchestration, planning, memory, model routing, tools and evaluation |
-| Security | Least privilege, sandboxing, approvals, audit logs and secret handling |
-| Cloud engineering | Source manifests, reproducible builds, CI, tests and release provenance |
+**A bootable image.** `board/momo/` carries the Buildroot board files and the root
+filesystem overlay: `momoctl`, `momo-task`, `momo-device`, `momo-permissions` and
+the bundled runtime, with a readiness check on first boot. See
+[docs/BOOTABLE_IMAGE.md](docs/BOOTABLE_IMAGE.md) for the x86_64 target and the
+current state of each image.
+
+**Android compatibility, off by default.** The Waydroid-based layer downloads and
+verifies an official Google-free image only with explicit consent, unpacks it, and
+stops before starting anything: four gates stand between a request and a command.
+Starting Android applications is the one step that needs a real rooted device, so
+it is documented as blocked rather than faked.
+
+## What is missing
+
+- **A phone image.** No device model is supported. Each port needs a device
+  profile, a boot chain, kernel and vendor support, and a hardware test matrix;
+  [docs/DEVICE_COMPATIBILITY.md](docs/DEVICE_COMPATIBILITY.md) is the gate, and
+  [docs/PLATFORM_SUPPORT_MATRIX.md](docs/PLATFORM_SUPPORT_MATRIX.md) is the honest
+  list of what has evidence behind it.
+- **Running Android apps end to end**, which needs a rooted device for the
+  container to start.
+- **A release.** The signing pipeline and key handling exist; no public build is
+  declared, and the license decision is still open (see below).
+
+## Run it
+
+MOMO OS needs Python 3.10 or newer. The interface, the runtime and the tests use
+only the standard library plus the two packages in `requirements-dev.txt`.
+
+```bash
+git clone https://github.com/Mohamed2820/MOMO-OS.git
+cd MOMO-OS
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt
+
+# The interface: prints a 127.0.0.1 URL and serves it until you stop it.
+python3 -m intelligence.ui
+```
+
+The interface binds to loopback only. There is no flag to expose it: it is the
+screen of the device you are holding.
+
+## Test it
+
+```bash
+python3 -m unittest discover -s tests -v     # or: python3 -m pytest -q
+```
+
+Most tests run anywhere. Two groups need something from the host, and they say so
+instead of passing quietly:
+
+- The **execution sandbox** tests need `unshare`, `bwrap` and `busybox`, and an
+  unprivileged user namespace. They also need util-linux 2.38 or newer, or
+  `tests/sandbox_userns.py` writes the uid map for older hosts.
+- The **cgroup** tests need a delegated cgroup v2 subtree that this process may
+  create children in (`MOMO_CGROUP_ROOT`, or `/sys/fs/cgroup/momo`).
+
+On a host without those, run the suite with `MOMO_ALLOW_SKIP=1` to skip those
+groups loudly, or run the two CI jobs that provide them
+(`.github/workflows/validation.yml`: `validate` and `adversarial-sandbox`). The
+`adversarial-sandbox` job runs the same tests with no skip allowed, because a
+security test that can quietly disappear is not a security test.
+
+## Build an image
+
+The Buildroot targets build in CI (`.github/workflows/momo-x86_64-image.yml` and
+`momo-aarch64-image.yml`) and boot under QEMU with the MOMO readiness marker.
+Locally, `tools/sync_overlay.py --write` regenerates the runtime mirror that the
+image bundles. [docs/CLOUD_BUILD.md](docs/CLOUD_BUILD.md) has the pipeline, and
+[docs/BOOTABLE_IMAGE.md](docs/BOOTABLE_IMAGE.md) the target details.
 
 ## Repository map
 
-- `docs/` — vision, architecture, runtime, security, feasibility, UX and roadmap.
-- `manifests/` — upstream source manifests, device profile schema and pinned dependency records.
-- `board/momo/` — Buildroot board files, root filesystem overlay and boot scripts.
-- `intelligence/` — runtime core, orchestrator, agents, memory, model router and tools.
-- `platform_adapters/` — shared adapter contracts for the Android-compatible and Linux tracks.
-- `security/` — capability schemas and permission policies.
-- `tools/` — repository tooling (`sync_overlay.py`, device profile validation).
-- `tests/` — automated validation and compatibility checks.
-- `.github/workflows/` — repository validation and image build workflows.
+| Path | What is in it |
+|---|---|
+| `intelligence/` | Runtime, orchestrator, agent autonomy, providers, execution sandbox, terminal, mail, Android compatibility, the UI |
+| `board/momo/` | Buildroot board files, rootfs overlay, init scripts, the system binaries |
+| `platform_adapters/` | Adapter contracts shared by the Android-compatible and Linux tracks |
+| `manifests/` | Upstream manifests, the device profile schema and pinned dependency records |
+| `security/` | Capability schemas and permission policies |
+| `docs/` | Vision, architecture, security model, device research, roadmap, engineering status |
+| `tests/` | Unit, integration, adversarial sandbox and repository validation |
+| `tools/` | Repository tooling: overlay sync, device profile validation, release signing |
 
-The runtime mirror inside `board/momo/rootfs-overlay/usr/lib/momo/intelligence/` is
-generated by `tools/sync_overlay.py` at build time; it is not tracked in git.
+## Documentation
 
-## First bootable target
+Start with [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md), then:
 
-- [Buildroot/QEMU virtual targets](docs/BOOTABLE_IMAGE.md) — x86_64 and AArch64 experimental Linux images have both passed QEMU boot and MOMO readiness checks. These are virtual bring-up targets, not phone ROMs.
-- [x86_64 image that boots to the shell, and the interface server in it](board/momo/x86_64/README.md) — an image built without root or Buildroot from pinned artifacts. It boots to the Arabic shell; the interface's server runs inside the guest on loopback from boot, and key `5` shows its live `/api/status` answer on the framebuffer. The browser screen (key `4`) starts the server, X and WebKitGTK, but WebKit's web process dies with SIGABRT under the QEMU/TCG emulator — tested with WebKitGTK 2.50 and 2.36, same result — so the rendered page is expected on real hardware or under KVM, not on this emulator.
-
-## Technical specifications
-
-- [Vision](docs/VISION.md)
-- [Technical architecture](docs/ARCHITECTURE.md)
-- [Universal platform strategy](docs/UNIVERSAL_PLATFORM_STRATEGY.md)
-- [Device compatibility and porting](docs/DEVICE_COMPATIBILITY.md)
-- [Platform adapter contracts](docs/PLATFORM_ADAPTERS.md)
-- [AI runtime](docs/AI_RUNTIME.md)
-- [Provider routing](intelligence/providers/README.md)
-- [Orchestrator implementation](intelligence/runtime/ORCHESTRATOR.md)
-- [Agent methodology](docs/AGENT_METHODOLOGY.md)
+- [Vision](docs/VISION.md) · [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md)
+- [Engineering status](docs/ENGINEERING_STATUS.md) — what is actually done, dated
+- [Linux executor isolation](docs/LINUX_EXECUTION_SANDBOX.md) — the sandbox in full
 - [Tool and permission model](docs/TOOL_AND_PERMISSION_MODEL.md)
-- [Desktop experience](docs/DESKTOP_EXPERIENCE.md)
-- [Cloud build pipeline](docs/CLOUD_BUILD.md)
-- [Test strategy](docs/TEST_STRATEGY.md)
-- [Device research: SM-A175F](docs/DEVICE_RESEARCH.md) (one candidate, not the product target)
-- [Device profile schema](manifests/device-profile.schema.json)
-- [Device profile template](manifests/device-profiles/template.json)
-- [Complete product description](docs/PROJECT_OVERVIEW.md)
-- [Master execution plan](docs/MASTER_EXECUTION_PLAN.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Current engineering status](docs/ENGINEERING_STATUS.md)
-- [Execution authorization gate](docs/EXECUTION_AUTHORIZATION_GATE.md)
-- [Linux executor isolation specification](docs/LINUX_EXECUTION_SANDBOX.md)
+- [AI runtime](docs/AI_RUNTIME.md) · [Agent methodology](docs/AGENT_METHODOLOGY.md)
+- [Android compatibility](docs/ANDROID_COMPAT.md) · [Universal platform strategy](docs/UNIVERSAL_PLATFORM_STRATEGY.md)
+- [Test strategy](docs/TEST_STRATEGY.md) · [Contributing](docs/CONTRIBUTING.md)
 
-## Device feasibility gate
+## How the work is done
 
-Device ports are selected by evidence, maintainability and recovery safety—not by the maintainer's personal handset. Each exact model/SKU requires a profile, verified boot and restore path, kernel/vendor provenance, and hardware test matrix. A kernel or recovery repository is not proof of ROM support.
+**Reuse → Integrate → Modify → Extend → Verify.** Upstream projects are tracked
+through manifests at pinned revisions, forked only where MOMO needs sustained
+changes, and recorded with provenance, license and patches. Public visibility is
+not permission to ignore a license obligation.
 
-## Security principles
+Security rules the project holds itself to:
 
-- AI agents use explicit, least-privilege tools.
-- Sensitive or destructive operations require human approval.
-- Privileged actions must be auditable.
-- Never commit API keys, signing keys, passwords, or personal tokens.
-- Model output is not evidence that an operation succeeded.
+- Agents get explicit, least-privilege tools; a tool call is a typed operation,
+  never a command string.
+- Sensitive or destructive actions need a human approval, and the approval is
+  bound to the exact arguments by digest.
+- Privileged actions are auditable.
+- No API key, signing key, password or token is committed. `.env.decoy` and the
+  files under `config/backup/` are canary traps, not secrets.
+- Model output is never evidence that an operation succeeded.
 
-## Licensing
+## License
 
-MOMO-owned code will receive an explicit license before redistribution. Third-party components retain their own licenses and notices. See [Licensing Policy](docs/LICENSING.md).
-
-
-## Platform support evidence
-
-See [Platform Support Matrix](docs/PLATFORM_SUPPORT_MATRIX.md) for verified targets, pending virtual bring-up work, and unsupported device classes. MOMO OS does not claim universal hardware compatibility without per-target boot and driver evidence.
-
-## Repository security
-
-- `.env.decoy` and `config/backup/*.decoy` hold **fake** canary credentials
-  generated by canarytokens.org. Using them alerts the maintainer with the source
-  address. They are traps, not secrets, and no real credential is committed here.
-- `.github/workflows/secrets-scan.yml` runs gitleaks over the full history on
-  every push and pull request; Dependabot watches dependencies.
-- Two-factor authentication must stay on for the GitHub account that maintains
-  this repository.
-- Report a vulnerability through the private advisory described in
-  [SECURITY.md](SECURITY.md), never a public issue.
-- License: proprietary, all rights reserved for MOMO-owned code, third-party
-  components keep their own licenses. See [LICENSE](LICENSE) and
-  [docs/LICENSING.md](docs/LICENSING.md).
+The license decision is open. `LICENSE` currently carries the MIT text;
+[docs/LICENSING.md](docs/LICENSING.md) records the licensing policy and the
+third-party obligations, and the maintainer's decision is what settles it.
+Third-party components keep their own licenses.

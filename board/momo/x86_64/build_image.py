@@ -416,7 +416,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"target: MOMO OS {pins['release']} x86_64")
         for artifact in pins["artifacts"]:
             print(f"  {artifact['name']:<10} {artifact['filename']} sha256={artifact['sha256'][:16]}...")
-        print(f"  image {IMAGE_SIZE_MB} MB ext4, kernel command line: {KERNEL_CMDLINE}")
+        print(f"  image from {IMAGE_FLOOR_MB} MB up, sized from the tree, kernel command line: "
+              f"{KERNEL_CMDLINE}")
         return 0
 
     started = time.time()

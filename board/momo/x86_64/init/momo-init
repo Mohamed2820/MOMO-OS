@@ -54,8 +54,6 @@ for vtcon in /sys/class/vtconsole/vtcon*; do
   esac
 done
 
-# A process that dies by a signal says nothing on its own. Keep a core, so the
-# signal and the faulting instruction can be read after the machine is gone.
 /etc/init.d/S99momo start
 
 # The packages that make up the web stack were unpacked, not installed: there
@@ -81,8 +79,14 @@ fi
 # machine: the shell's API screen reads this server's live answer. The loopback
 # interface has to be up first, or the server binds and every client is refused.
 /bin/ifconfig lo 127.0.0.1 up 2>/dev/null && echo "[MOMO] loopback up"
-PYTHONPATH=/usr/lib/momo PYTHONDONTWRITEBYTECODE=1 \
-  /usr/bin/python3 -m intelligence.ui --port 8080 &
-echo "[MOMO] interface server started on 127.0.0.1:8080"
+# An image built with --no-web carries no python3: say so instead of claiming a
+# server that was never started.
+if [ -x /usr/bin/python3 ]; then
+  PYTHONPATH=/usr/lib/momo PYTHONDONTWRITEBYTECODE=1 \
+    /usr/bin/python3 -m intelligence.ui --port 8080 &
+  echo "[MOMO] interface server started on 127.0.0.1:8080"
+else
+  echo "[MOMO] no python3 in this image; the interface server is not running"
+fi
 
 exec /usr/bin/momoui

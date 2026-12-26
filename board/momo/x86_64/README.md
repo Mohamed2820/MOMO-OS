@@ -53,6 +53,13 @@ Keys: `1` home, `2` system status, `3` about, `5` the interface server's live
 answer, `4` the browser screen, left/right arrows cycle, `backspace` returns
 home, `q` powers the guest off.
 
+Arabic is drawn from a bitmap atlas that `ui/render_strings.py` renders at build
+time with HarfBuzz through Pillow's Raqm support. The atlas keeps each string's
+ink offset from the ascender line, so Arabic, Latin and digits share one
+baseline. Latin text is set in DejaVu because Noto Kufi Arabic carries no Latin
+letters, and the generator refuses to build if a string uses a character its
+font cannot draw.
+
 ## The interface server, in the guest
 
 The image starts `python3 -m intelligence.ui` on `127.0.0.1:8080` at boot, and

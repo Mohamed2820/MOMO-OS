@@ -124,12 +124,13 @@ def parse_xwd(data: bytes) -> Frame:
     """
     if len(data) < 100:
         raise WebError(f"xwd dump is {len(data)} bytes, shorter than its header")
-    for order, prefix in (("<", "little"), (">", "big")):
+    for order in ("<", ">"):
         header = struct.unpack_from(order + "25I", data, 0)
         if header[1] == 7:
             break
     else:
         raise WebError("xwd dump does not carry file_version 7")
+    endian = "little" if order == "<" else "big"
     (header_size, _, _pixmap_format, _depth, width, height, _xoffset, byte_order, _unit, _bit_order,
      _pad, bits_per_pixel, bytes_per_line, _visual_class, red, green, blue, _bits_per_rgb,
      _colormap_entries, ncolors, *_rest) = header
@@ -140,7 +141,7 @@ def parse_xwd(data: bytes) -> Frame:
     offset = header_size + ncolors * 12
     needed = bytes_per_line * height
     if offset + needed > len(data):
-        raise WebError(f"xwd pixels need {offset + needed} bytes, dump has {len(data)} ({prefix}-endian header)")
+        raise WebError(f"xwd pixels need {offset + needed} bytes, dump has {len(data)} ({endian}-endian header)")
     return Frame(
         width=width,
         height=height,

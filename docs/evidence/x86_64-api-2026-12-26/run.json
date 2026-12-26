@@ -9,13 +9,13 @@
   "web_interface": "",
   "api_status": "momoui: api bytes=790 runtime=idle provider=groq model=openai/gpt-oss-120b execution=disabled",
   "kernel_cmdline": "root=/dev/sda rw init=/sbin/momo-init console=ttyS0 panic=5",
-  "qemu_command": "/tmp/qemu/usr/bin/qemu-system-x86_64 -M pc -m 1280 -accel tcg -nic none -vga none -device virtio-gpu-pci,xres=720,yres=1280 -display none -L /tmp/qemu/usr/share/qemu -kernel /tmp/build/x86_64/vmlinuz -drive file=/tmp/build/x86_64/momo-x86_64.img,format=raw,if=ide -append root=/dev/sda rw init=/sbin/momo-init console=ttyS0 panic=5 -serial file:/tmp/run-final/boot.log -monitor unix:/tmp/momo-qemu-35599.sock,server,nowait -no-reboot",
+  "qemu_command": "qemu-system-x86_64 -M pc -m 1280 -accel tcg -nic none -vga none -device virtio-gpu-pci,xres=720,yres=1280 -display none -L <qemu-share> -kernel vmlinuz -drive file=momo-x86_64.img,format=raw,if=ide -append root=/dev/sda rw init=/sbin/momo-init console=ttyS0 panic=5 -serial file:boot.log -monitor unix:<monitor-socket>,server,nowait -no-reboot",
   "image": {
-    "path": "/tmp/build/x86_64/momo-x86_64.img",
+    "name": "momo-x86_64.img",
     "sha256": "d315aca092fba2f973d949176003c5de19105ab75e5419215a04e4bb910fa4b7"
   },
   "kernel_image": {
-    "path": "/tmp/build/x86_64/vmlinuz",
+    "name": "vmlinuz",
     "sha256": "def36a9521cd0dbf9f1d355a4eae7a2fc84a72e255aa4cbe4497b1d0be71cd4b"
   },
   "screenshots": [
@@ -62,5 +62,5 @@
       "bytes": 34975
     }
   ],
-  "boot_log": "/tmp/run-final/boot.log"
+  "boot_log": "boot.log"
 }
