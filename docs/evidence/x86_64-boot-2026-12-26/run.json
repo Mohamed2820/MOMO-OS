@@ -7,13 +7,13 @@
   "kernel": "[    0.000000] Linux version 5.15.0-25-generic (buildd@ubuntu) (gcc (Ubuntu 11.2.0-19ubuntu1) 11.2.0, GNU ld (GNU Binutils for Ubuntu) 2.38) #25-Ubuntu SMP Wed Mar 30 15:54:22 UTC 2022 (Ubuntu 5.15.0-25.25-generic 5.15.30)",
   "framebuffer": "momoui: framebuffer 720x1280 32bpp",
   "kernel_cmdline": "root=/dev/sda rw init=/sbin/momo-init console=ttyS0 panic=5",
-  "qemu_command": "/workspace/dl/qemu/usr/bin/qemu-system-x86_64 -M pc -m 512 -accel tcg -nic none -vga none -device virtio-gpu-pci,xres=720,yres=1280 -display none -L /workspace/dl/qemu/usr/share/qemu -kernel /workspace/momo-os/build/x86_64/vmlinuz -drive file=/workspace/momo-os/build/x86_64/momo-x86_64.img,format=raw,if=ide -append root=/dev/sda rw init=/sbin/momo-init console=ttyS0 panic=5 -serial file:/workspace/momo-os/build/x86_64/run/boot.log -monitor unix:/tmp/momo-qemu-2089.sock,server,nowait -no-reboot",
+  "qemu_command": "qemu-system-x86_64 -M pc -m 512 -accel tcg -nic none -vga none -device virtio-gpu-pci,xres=720,yres=1280 -display none -L <qemu-share> -kernel vmlinuz -drive file=momo-x86_64.img,format=raw,if=ide -append root=/dev/sda rw init=/sbin/momo-init console=ttyS0 panic=5 -serial file:boot.log -monitor unix:<monitor-socket>,server,nowait -no-reboot",
   "image": {
-    "path": "/workspace/momo-os/build/x86_64/momo-x86_64.img",
+    "name": "momo-x86_64.img",
     "sha256": "432a0c5d6eb312686b15b5320b8a081ebefb776194b72b5e6d00caeb553a0a6d"
   },
   "kernel_image": {
-    "path": "/workspace/momo-os/build/x86_64/vmlinuz",
+    "name": "vmlinuz",
     "sha256": "def36a9521cd0dbf9f1d355a4eae7a2fc84a72e255aa4cbe4497b1d0be71cd4b"
   },
   "screenshots": [
@@ -53,5 +53,5 @@
       "bytes": 37507
     }
   ],
-  "boot_log": "/workspace/momo-os/build/x86_64/run/boot.log"
+  "boot_log": "boot.log"
 }

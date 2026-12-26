@@ -64,7 +64,7 @@ class Monitor:
         while True:
             try:
                 data = self.socket.recv(65536)
-            except socket.timeout:
+            except TimeoutError:
                 break
             if not data:
                 break
@@ -138,6 +138,28 @@ def wait_for(log: Path, marker: str, deadline: float, poll: float = 0.1) -> bool
     return False
 
 
+def recorded_command(command: list[str], *, binary: Path, bios: Path | None, image: Path,
+                     kernel: Path, boot_log: Path, monitor: Path) -> str:
+    """The QEMU command line as evidence, with this machine's own paths taken out.
+
+    A committed run record should name the artifacts it booted, not the directory
+    the build happened in.
+    """
+    replacements = [
+        (str(monitor), "<monitor-socket>"),
+        (str(boot_log), boot_log.name),
+        (str(image), image.name),
+        (str(kernel), kernel.name),
+        (str(binary), binary.name),
+    ]
+    if bios is not None:
+        replacements.append((str(bios), "<qemu-share>"))
+    text = " ".join(command)
+    for absolute, name in sorted(replacements, key=lambda item: len(item[0]), reverse=True):
+        text = text.replace(absolute, name)
+    return text
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--image", required=True, help="the ext4 root filesystem built by build_image.py")
@@ -199,8 +221,6 @@ def main(argv: list[str] | None = None) -> int:
             if not wait_for(boot_log, marker, deadline):
                 print(f"  missing marker: {marker}", file=sys.stderr)
                 break
-            if marker == "momoui: MOMO UI READY" and "momoui: MOMO UI READY" in boot_log.read_text(errors="replace"):
-                pass
             ppm = out / f"{name}.ppm"
             monitor.run(f"screendump {ppm}", pause=0.2)
             for _ in range(40):
@@ -246,11 +266,12 @@ def main(argv: list[str] | None = None) -> int:
         "kernel": kernel_line,
         "framebuffer": fb_line,
         "kernel_cmdline": KERNEL_CMDLINE,
-        "qemu_command": " ".join(command),
-        "image": {"path": str(image), "sha256": sha256_of(image)},
-        "kernel_image": {"path": str(kernel), "sha256": sha256_of(kernel)},
+        "qemu_command": recorded_command(command, binary=binary, bios=bios, image=image,
+                                         kernel=kernel, boot_log=boot_log, monitor=monitor_path),
+        "image": {"name": image.name, "sha256": sha256_of(image)},
+        "kernel_image": {"name": kernel.name, "sha256": sha256_of(kernel)},
         "screenshots": screenshots,
-        "boot_log": str(boot_log),
+        "boot_log": boot_log.name,
     }
     (out / "run.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"passed: {evidence['passed']}  ({evidence['seconds']}s)")

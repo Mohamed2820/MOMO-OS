@@ -31,3 +31,6 @@ Thumbs.db
 
 # Build outputs for the x86_64 image target
 build/
+
+# The adversarial self-test's report, written into the working directory
+momo-exec-selftest.json

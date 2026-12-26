@@ -156,7 +156,7 @@ def build(out_dir: Path) -> dict:
     del fonts  # only the paths are reused below
 
     boxes: list[tuple[str, int, int, int, int, int]] = []
-    images: list[tuple[int, int, "Image.Image"]] = []
+    images: list[tuple[int, int, Image.Image]] = []
     x = y = row_height = 0
 
     def place(image):
