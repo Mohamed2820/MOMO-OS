@@ -8,8 +8,10 @@
  * board/momo/x86_64/ui/render_strings.py rendered with HarfBuzz at build time,
  * and the numbers on screen are drawn from an ASCII atlas at run time.
  */
+#include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <netinet/in.h>
 #include <linux/fb.h>
 #include <linux/input.h>
 #include <math.h>
@@ -21,8 +23,10 @@
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <sys/reboot.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <sys/time.h>
 #include <sys/sysmacros.h>
 #include <termios.h>
 #include <time.h>
@@ -490,6 +494,116 @@ static void screen_about(void)
     draw_nav_hint();
 }
 
+/* Ask the interface's own server what it says about this machine.
+ *
+ * The shell has no JSON parser and no font engine: it sends one request to the
+ * loopback address the server binds, and reads four strings out of the answer.
+ * What lands on the screen is therefore the server's live answer, not a value
+ * compiled into this program.
+ */
+static int http_get_status(char *body, size_t capacity)
+{
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) {
+        return -1;
+    }
+    struct timeval timeout = { 3, 0 };
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof timeout);
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof timeout);
+
+    struct sockaddr_in address;
+    memset(&address, 0, sizeof address);
+    address.sin_family = AF_INET;
+    address.sin_port = htons(8080);
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (connect(fd, (struct sockaddr *)&address, sizeof address) < 0) {
+        close(fd);
+        return -1;
+    }
+    static const char request[] =
+        "GET /api/status HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n";
+    if (write(fd, request, sizeof request - 1) < 0) {
+        close(fd);
+        return -1;
+    }
+    size_t used = 0;
+    while (used + 1 < capacity) {
+        ssize_t got = read(fd, body + used, capacity - 1 - used);
+        if (got <= 0) {
+            break;
+        }
+        used += (size_t)got;
+    }
+    body[used] = '\0';
+    close(fd);
+    return (int)used;
+}
+
+static void json_field(const char *body, const char *name, char *out, size_t capacity,
+                       const char *fallback)
+{
+    char needle[64];
+    snprintf(needle, sizeof needle, "\"%s\"", name);
+    const char *at = strstr(body, needle);
+    if (at != NULL) {
+        at += strlen(needle);
+        while (*at == ' ' || *at == ':') {
+            at++;
+        }
+        if (*at == '"') {
+            at++;
+            size_t i = 0;
+            while (*at && *at != '"' && i + 1 < capacity) {
+                out[i++] = *at++;
+            }
+            out[i] = '\0';
+            return;
+        }
+    }
+    snprintf(out, capacity, "%s", fallback);
+}
+
+static void api_row(int index, const char *label, const char *value, uint32_t value_color)
+{
+    int y = 300 + index * 96;
+    draw_ascii_at(label, screen_width - MARGIN - ascii_width(label), y, COL_MUTED);
+    draw_ascii_at(value, MARGIN, y + 2, value_color);
+    fill_rect(MARGIN, y + 68, screen_width - MARGIN * 2, 1, COL_BORDER);
+}
+
+static void screen_api(void)
+{
+    clear_screen();
+    draw_status_bar();
+    draw_ascii_at("MOMO API", screen_width - MARGIN - ascii_width("MOMO API"), 136, COL_TEXT);
+
+    char body[4096], runtime[64], provider[96], model[128], execution[64];
+    int answer = http_get_status(body, sizeof body);
+    if (answer <= 0) {
+        snprintf(runtime, sizeof runtime, "no answer");
+        snprintf(provider, sizeof provider, "-");
+        snprintf(model, sizeof model, "-");
+        snprintf(execution, sizeof execution, "-");
+        log_line("momoui: api no answer on 127.0.0.1:8080");
+    } else {
+        json_field(body, "runtime", runtime, sizeof runtime, "?");
+        json_field(body, "provider", provider, sizeof provider, "?");
+        json_field(body, "model", model, sizeof model, "?");
+        json_field(body, "tool_execution", execution, sizeof execution, "?");
+        char line[320];
+        snprintf(line, sizeof line, "momoui: api bytes=%d runtime=%s provider=%s model=%s execution=%s",
+                 answer, runtime, provider, model, execution);
+        log_line(line);
+    }
+
+    api_row(0, "runtime", runtime, COL_OK);
+    api_row(1, "provider", provider, COL_TEXT);
+    api_row(2, "model", model, COL_TEXT);
+    api_row(3, "tool_execution", execution, COL_TEXT);
+    draw_ascii_at("GET http://127.0.0.1:8080/api/status", MARGIN, 300 + 4 * 96 + 48, COL_MUTED);
+    draw_ascii_at("key 4 = browser, key 1 = home", MARGIN, 300 + 5 * 96 + 24, COL_MUTED);
+}
+
 static const char *screen_name(int screen)
 {
     switch (screen) {
@@ -499,6 +613,8 @@ static const char *screen_name(int screen)
         return "status";
     case 3:
         return "about";
+    case 5:
+        return "api";
     default:
         return "splash";
     }
@@ -516,6 +632,9 @@ static void render(struct app *self)
     case 3:
         screen_about();
         break;
+    case 5:
+        screen_api();
+        break;
     default:
         screen_splash();
         break;
@@ -531,7 +650,7 @@ static void go(struct app *self, int screen)
     if (screen < 1) {
         screen = 3;
     }
-    if (screen > 3) {
+    if (screen > 5) {
         screen = 1;
     }
     self->screen = screen;
@@ -549,6 +668,18 @@ static void handle_key(struct app *self, int key)
         break;
     case KEY_3:
         go(self, 3);
+        break;
+    case KEY_5:
+        go(self, 5);
+        break;
+    case KEY_4:
+        /* The web interface owns /dev/fb0 from here on, so this process has to
+           stop drawing before it starts: replace the shell with the launcher
+           rather than run the two side by side. */
+        log_line("momoui: handing the screen to the web interface");
+        sync();
+        execl("/usr/bin/momoweb", "momoweb", (char *)NULL);
+        log_line("momoui: momoweb did not start; staying on the native shell");
         break;
     case KEY_RIGHT:
         go(self, self->screen + 1);
@@ -649,6 +780,10 @@ static int read_serial(int fd)
         return KEY_2;
     case '3':
         return KEY_3;
+    case '4':
+        return KEY_4;
+    case '5':
+        return KEY_5;
     case 'q':
         return KEY_Q;
     case 27:

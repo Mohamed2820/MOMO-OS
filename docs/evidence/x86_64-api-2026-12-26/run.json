@@ -1,0 +1,66 @@
+{
+  "passed": true,
+  "boot_ready": true,
+  "ui_ready": true,
+  "crashed": false,
+  "seconds": 63.3,
+  "kernel": "[    0.000000] Linux version 5.15.0-25-generic (buildd@ubuntu) (gcc (Ubuntu 11.2.0-19ubuntu1) 11.2.0, GNU ld (GNU Binutils for Ubuntu) 2.38) #25-Ubuntu SMP Wed Mar 30 15:54:22 UTC 2022 (Ubuntu 5.15.0-25.25-generic 5.15.30)",
+  "framebuffer": "momoui: framebuffer 720x1280 32bpp",
+  "web_interface": "",
+  "api_status": "momoui: api bytes=790 runtime=idle provider=groq model=openai/gpt-oss-120b execution=disabled",
+  "kernel_cmdline": "root=/dev/sda rw init=/sbin/momo-init console=ttyS0 panic=5",
+  "qemu_command": "/tmp/qemu/usr/bin/qemu-system-x86_64 -M pc -m 1280 -accel tcg -nic none -vga none -device virtio-gpu-pci,xres=720,yres=1280 -display none -L /tmp/qemu/usr/share/qemu -kernel /tmp/build/x86_64/vmlinuz -drive file=/tmp/build/x86_64/momo-x86_64.img,format=raw,if=ide -append root=/dev/sda rw init=/sbin/momo-init console=ttyS0 panic=5 -serial file:/tmp/run-final/boot.log -monitor unix:/tmp/momo-qemu-35599.sock,server,nowait -no-reboot",
+  "image": {
+    "path": "/tmp/build/x86_64/momo-x86_64.img",
+    "sha256": "d315aca092fba2f973d949176003c5de19105ab75e5419215a04e4bb910fa4b7"
+  },
+  "kernel_image": {
+    "path": "/tmp/build/x86_64/vmlinuz",
+    "sha256": "def36a9521cd0dbf9f1d355a4eae7a2fc84a72e255aa4cbe4497b1d0be71cd4b"
+  },
+  "screenshots": [
+    {
+      "name": "01-splash",
+      "description": "boot splash while the shell starts",
+      "marker": "momoui: screen=splash",
+      "file": "01-splash.png",
+      "bytes": 18994
+    },
+    {
+      "name": "02-home",
+      "description": "home screen after boot",
+      "marker": "momoui: MOMO UI READY",
+      "file": "02-home.png",
+      "bytes": 37528
+    },
+    {
+      "name": "03-status",
+      "description": "system status, read from the running guest",
+      "marker": "momoui: screen=status",
+      "file": "03-status.png",
+      "bytes": 43545
+    },
+    {
+      "name": "04-about",
+      "description": "about the running image",
+      "marker": "momoui: screen=about",
+      "file": "04-about.png",
+      "bytes": 43996
+    },
+    {
+      "name": "05-home-again",
+      "description": "back to home with the arrow/1 key",
+      "marker": "momoui: screen=home",
+      "file": "05-home-again.png",
+      "bytes": 37528
+    },
+    {
+      "name": "07-api-status",
+      "description": "the shell's screen for the interface server's live /api/status answer",
+      "marker": "momoui: screen=api",
+      "file": "07-api-status.png",
+      "bytes": 34975
+    }
+  ],
+  "boot_log": "/tmp/run-final/boot.log"
+}
