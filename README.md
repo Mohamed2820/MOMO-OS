@@ -11,7 +11,7 @@ that a phone OS owes the person holding it.
 > system: a Buildroot image that boots in QEMU, an Arabic right-to-left shell with
 > seventeen screens, an agent runtime with a permission broker, and an execution
 > sandbox that refuses to run a tool when the kernel cannot enforce its limits.
-> 821 tests pass. **It does not install on a phone yet:** no ROM, no supported
+> 839 tests pass. **It does not install on a phone yet:** no ROM, no supported
 > device model, and Android applications need a rooted device before the
 > compatibility layer can start. Nothing here is a release.
 
