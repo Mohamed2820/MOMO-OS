@@ -1,6 +1,48 @@
 # MOMO OS Bootable Image — x86_64 Bring-up
 
+Two x86_64 paths exist. The **rootless image** below boots straight to the
+Arabic MOMO shell from pinned upstream artifacts and needs no Buildroot; the
+**Buildroot target** further down is the earlier bring-up that only proves the
+kernel and a readiness marker. Use the rootless image to see the system run.
+
 Status: first bootable Linux integration target; experimental and not a phone ROM.
+
+## Rootless x86_64 image with the MOMO shell
+
+Status: builds and boots. Evidence in `docs/evidence/x86_64-boot-2026-12-26/`
+(five QEMU screendumps, `run.json` and the build `manifest.json`). The serial
+boot log is written into the run directory and is not committed.
+
+```sh
+python3 board/momo/x86_64/build_image.py --out build/x86_64
+python3 board/momo/x86_64/run_qemu.py --image build/x86_64/momo-x86_64.img
+```
+
+* Inputs are pinned by URL and SHA-256 in `board/momo/x86_64/pins.json`: the
+  Ubuntu 22.04 generic kernel, only the modules the virtio GPU needs, static
+  busybox and the Ubuntu 22.04.5 base root filesystem.
+* The root filesystem is populated with `mke2fs -d`, so nothing needs root and
+  nothing is installed on the build machine.
+* `/sbin/momo-init` brings up `/proc`, `/sys` and `/dev`, loads the modules,
+  releases the kernel framebuffer console, runs `S99momo` (`MOMO OS READY`) and
+  hands the framebuffer to `momoui`.
+* `momoui` is the shell: status bar, app grid, a system status screen that reads
+  the running guest, and an about screen. Arabic is drawn from an atlas rendered
+  with HarfBuzz at build time; see `board/momo/x86_64/README.md`.
+* `run_qemu.py` only passes a run when the serial log carries `MOMO OS READY` and
+  `momoui: MOMO UI READY`, no kernel panic appears, and every screen produced a
+  screendump.
+
+Recorded run (2026-12-26): kernel `5.15.0-25-generic`, framebuffer
+`720x1280 32bpp` on `virtio-gpu`, `MOMO OS READY` and `momoui: MOMO UI READY`
+both seen, five screens captured, no panic. The kernel was
+`def36a9521cd0dbf9f1d355a4eae7a2fc84a72e255aa4cbe4497b1d0be71cd4b` in both
+records. The two image hashes differ: `manifest.json` is the build record and
+names `47a0bbbf8a2eed071e9185523adf110b289ce8f1e499c0c64aed3f48c25ecec3`, while
+`run.json` is the boot record and the image it actually booted hashed to
+`432a0c5d6eb312686b15b5320b8a081ebefb776194b72b5e6d00caeb553a0a6d`. A rebuilt
+ext4 image does not hash the same, so the two records describe two builds of
+this target.
 
 ## What this target is
 

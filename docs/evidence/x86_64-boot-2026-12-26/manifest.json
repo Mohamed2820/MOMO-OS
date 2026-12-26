@@ -1,0 +1,50 @@
+{
+  "release": "0.1.0-alpha",
+  "kernel_release": "5.15.0-25-generic",
+  "built_at": "2026-12-25T23:25:16Z",
+  "seconds": 59.8,
+  "kernel_cmdline": "root=/dev/sda rw init=/sbin/momo-init console=ttyS0 panic=5",
+  "qemu": {
+    "machine": "pc",
+    "memory_mb": 512,
+    "display": "virtio-gpu-pci 720x1280"
+  },
+  "inputs": {
+    "kernel": {
+      "filename": "linux-image-unsigned-5.15.0-25-generic_5.15.0-25.25_amd64.deb",
+      "sha256": "ac69df20790c48217eb1386ef81fd10d3f20a4ede4dab81cc107c65d29549fa0",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-image-unsigned-5.15.0-25-generic_5.15.0-25.25_amd64.deb"
+    },
+    "modules": {
+      "filename": "linux-modules-5.15.0-25-generic_5.15.0-25.25_amd64.deb",
+      "sha256": "d0ba4087d9e1d497925b3481d3531fba6c2a852855f8019d73b0b1385aa4da1f",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-modules-5.15.0-25-generic_5.15.0-25.25_amd64.deb"
+    },
+    "busybox": {
+      "filename": "busybox-static_1.30.1-7ubuntu3_amd64.deb",
+      "sha256": "3b7c609b27ceee49ae6a78ae6a0b2435c353dbbe8ffe46897b9ba2d228c4ca0d",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/b/busybox/busybox-static_1.30.1-7ubuntu3_amd64.deb"
+    },
+    "base": {
+      "filename": "ubuntu-base-22.04.5-base-amd64.tar.gz",
+      "sha256": "242cd8898b33ea806ef5f13b1076ed7c76f9f989d18384452f7166692438ff1a",
+      "url": "https://cdimage.ubuntu.com/ubuntu-base/releases/22.04.5/release/ubuntu-base-22.04.5-base-amd64.tar.gz"
+    }
+  },
+  "outputs": {
+    "image": {
+      "path": "momo-x86_64.img",
+      "sha256": "47a0bbbf8a2eed071e9185523adf110b289ce8f1e499c0c64aed3f48c25ecec3",
+      "bytes": 536870912
+    },
+    "kernel": {
+      "path": "vmlinuz",
+      "sha256": "def36a9521cd0dbf9f1d355a4eae7a2fc84a72e255aa4cbe4497b1d0be71cd4b",
+      "bytes": 11071680
+    },
+    "momoui": {
+      "sha256": "39bdcfa727a83b8b9f1ddc4548cd63d6463075fa80505b07707746e0a6f495f9",
+      "bytes": 1311528
+    }
+  }
+}

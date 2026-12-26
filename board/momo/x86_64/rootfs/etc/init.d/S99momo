@@ -1,0 +1,33 @@
+#!/bin/sh
+#
+# MOMO OS first-boot initialization for the x86_64 bring-up image.
+#
+# It reports what the running system actually is and writes the readiness
+# marker the shell and the QEMU runner wait for. It changes nothing.
+#
+case "$1" in
+  start)
+    echo ""
+    echo "=============================================="
+    echo "              MOMO OS 0.1.0-alpha"
+    echo "       Adaptive computing platform"
+    echo "=============================================="
+    if /usr/bin/momoctl boot-check; then
+      mkdir -p /run/momo
+      : > /run/momo/boot-check.ok
+    fi
+    echo "[MOMO] Boot initialization complete."
+    ;;
+  stop)
+    echo "[MOMO] Shutdown requested."
+    ;;
+  restart)
+    "$0" stop
+    "$0" start
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|restart}"
+    exit 1
+    ;;
+esac
+exit 0

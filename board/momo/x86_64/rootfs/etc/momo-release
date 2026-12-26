@@ -1,0 +1,6 @@
+MOMO_NAME=MOMO OS
+MOMO_VERSION=0.1.0-alpha
+MOMO_TRACK=x86_64 QEMU bring-up
+MOMO_LICENSE=All rights reserved
+MOMO_BUILD=momo-x86_64-image
+MOMO_BOOT=momo-init
