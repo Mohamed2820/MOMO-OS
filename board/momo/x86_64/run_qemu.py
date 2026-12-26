@@ -33,6 +33,16 @@ SCREENS = (
     ("2", "momoui: screen=status", "03-status", "system status, read from the running guest"),
     ("3", "momoui: screen=about", "04-about", "about the running image"),
     ("1", "momoui: screen=home", "05-home-again", "back to home with the arrow/1 key"),
+    ("5", "momoui: screen=api", "07-api-status",
+     "the shell's screen for the interface server's live /api/status answer"),
+)
+
+# Pressing 4 hands the machine to the web interface: the launcher starts the
+# interface, opens it in WebKit and copies the X server's screen onto the
+# framebuffer. The marker means the pixels are already on /dev/fb0.
+WEB_SCREEN = (
+    "4", "momoweb: WEB READY", "06-web-interface",
+    "the MOMO web interface, drawn by WebKit in the guest and copied to the framebuffer",
 )
 
 
@@ -166,8 +176,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--kernel", default=None, help="vmlinuz to boot (default: next to the image)")
     parser.add_argument("--out", default="build/x86_64/run", help="directory for the boot log and screenshots")
     parser.add_argument("--qemu", default=None, help="qemu-system-x86_64 to run")
-    parser.add_argument("--timeout", type=float, default=180.0, help="seconds to wait for the shell")
-    parser.add_argument("--memory", type=int, default=512, help="guest RAM in MB")
+    parser.add_argument("--timeout", type=float, default=600.0, help="seconds to wait for the shell")
+    parser.add_argument("--memory", type=int, default=1280, help="guest RAM in MB")
+    parser.add_argument("--web", action="store_true",
+                        help="also press 4 and record the browser screen (WebKit aborts under "
+                             "this emulator; see board/momo/x86_64/README.md)")
     parser.add_argument("--keep-running", action="store_true", help="leave the guest running after the screenshots")
     args = parser.parse_args(argv)
 
@@ -185,6 +198,7 @@ def main(argv: list[str] | None = None) -> int:
             stale.unlink()
 
     binary = find_qemu(args.qemu)
+    screens = SCREENS + (WEB_SCREEN,) if args.web else SCREENS
     # The monitor socket lives outside the output directory: network and
     # container filesystems can refuse AF_UNIX binds, and the socket is not
     # evidence anyway.
@@ -215,7 +229,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         deadline = started + args.timeout
         monitor.connect()
-        for key, marker, name, description in SCREENS:
+        for key, marker, name, description in screens:
             if key:
                 monitor.run(f"sendkey {key}")
             if not wait_for(boot_log, marker, deadline):
@@ -244,6 +258,8 @@ def main(argv: list[str] | None = None) -> int:
         ui_ready = "momoui: MOMO UI READY" in text
         crashed = "Kernel panic" in text or "Oops:" in text or "Call Trace" in text
         fb_line = next((line for line in text.splitlines() if "momoui: framebuffer" in line), "")
+        web_line = next((line for line in text.splitlines() if line.startswith("momoweb: WEB READY")), "")
+        api_line = next((line for line in text.splitlines() if line.startswith("momoui: api ")), "")
         kernel_line = next((line for line in text.splitlines() if "Linux version" in line), "")
 
         if not args.keep_running:
@@ -258,13 +274,15 @@ def main(argv: list[str] | None = None) -> int:
             process.kill()
 
     evidence = {
-        "passed": ready and ui_ready and not crashed and len(screenshots) == len(SCREENS),
+        "passed": ready and ui_ready and not crashed and len(screenshots) == len(screens),
         "boot_ready": ready,
         "ui_ready": ui_ready,
         "crashed": crashed,
         "seconds": round(time.time() - started, 1),
         "kernel": kernel_line,
         "framebuffer": fb_line,
+        "web_interface": web_line,
+        "api_status": api_line,
         "kernel_cmdline": KERNEL_CMDLINE,
         "qemu_command": recorded_command(command, binary=binary, bios=bios, image=image,
                                          kernel=kernel, boot_log=boot_log, monitor=monitor_path),

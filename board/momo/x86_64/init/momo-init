@@ -13,8 +13,15 @@ export HOME=/root
 mount -t proc proc /proc
 mount -t sysfs sys /sys
 mount -t devtmpfs dev /dev 2>/dev/null
-mkdir -p /dev/pts /run/momo /tmp
+mkdir -p /dev/pts /dev/shm /run/momo /tmp
 mount -t devpts devpts /dev/pts 2>/dev/null
+# /tmp as tmpfs: the image is a disk that survives a reboot, and a stale X lock
+# or socket from the last boot is enough to keep the next one from starting.
+mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /tmp 2>/dev/null && \
+  echo "[MOMO] /tmp is a fresh tmpfs"
+# WebKit passes every frame and every IPC message through shared memory, and a
+# devtmpfs gives it none. 1777 is what the kernel's own /dev/shm uses.
+mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /dev/shm 2>/dev/null
 
 hostname momo-x86_64 2>/dev/null
 
@@ -48,5 +55,38 @@ for vtcon in /sys/class/vtconsole/vtcon*; do
 done
 
 /etc/init.d/S99momo start
+
+# The packages that make up the web stack were unpacked, not installed: there
+# is no dpkg and no package database in this image. The caches dpkg would have
+# built are built here instead, once, against the paths the guest really has.
+if [ -x /sbin/ldconfig ]; then
+  /sbin/ldconfig 2>/dev/null && echo "[MOMO] linker cache rebuilt"
+fi
+# gdk-pixbuf's loader cache is written at build time by build_image.py: the
+# helper dpkg would use is not in this distribution any more.
+if [ -x /usr/bin/update-mime-database ] && [ ! -f /usr/share/mime/mime.cache ]; then
+  /usr/bin/update-mime-database /usr/share/mime 2>/dev/null && echo "[MOMO] mime database built"
+fi
+if [ -x /usr/bin/glib-compile-schemas ]; then
+  /usr/bin/glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null && \
+    echo "[MOMO] settings schemas compiled"
+fi
+if [ -x /usr/bin/fc-cache ]; then
+  /usr/bin/fc-cache -s 2>/dev/null && echo "[MOMO] font cache built"
+fi
+
+# The interface's own server, on loopback and nowhere else, started with the
+# machine: the shell's API screen reads this server's live answer. The loopback
+# interface has to be up first, or the server binds and every client is refused.
+/bin/ifconfig lo 127.0.0.1 up 2>/dev/null && echo "[MOMO] loopback up"
+# An image built with --no-web carries no python3: say so instead of claiming a
+# server that was never started.
+if [ -x /usr/bin/python3 ]; then
+  PYTHONPATH=/usr/lib/momo PYTHONDONTWRITEBYTECODE=1 \
+    /usr/bin/python3 -m intelligence.ui --port 8080 &
+  echo "[MOMO] interface server started on 127.0.0.1:8080"
+else
+  echo "[MOMO] no python3 in this image; the interface server is not running"
+fi
 
 exec /usr/bin/momoui
